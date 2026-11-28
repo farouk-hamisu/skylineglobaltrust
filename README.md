@@ -29,8 +29,12 @@ A full-featured online banking platform built with **vanilla HTML, CSS, and Java
 ├── css/                       Design system + all component styles
 ├── assets/logos/              Logo + favicon
 └── supabase/
-    ├── migrations/            001–028 (schema, RLS, functions, triggers, verification, admin grant, portal password sync, transaction editing, mock transaction history, per-user display currency, signup/login auth fix, OTP purchase + transfer-OTP toggle, OTP txid-submit fix, MoonPay checkout, unified transfers, user currency management & transfer updates)
-    └── seed.sql               Demo data (development only)
+    ├── migrations/            001–028 (schema, RLS, functions, triggers, verification, admin grant, portal password sync, transaction editing, per-user display currency, signup/login auth fix, unified transfers, user currency management & transfer updates)
+│   │                          030_remove_otp_purchase.sql — removes the paid OTP/Bitcoin purchase flow (requires manual DB approval; run on existing DBs)
+│   │                          031_remove_fabricated_transactions.sql — archives/removes fabricated demo transaction history (requires manual DB approval; run on existing DBs)
+│   │                          032_contact_messages.sql — adds the working public contact form table + RLS
+│   └── seed.sql               Demo data (development only)
+│   └── supabase/demo/             Fabricated demo seeds (020, 029) — NOT part of the production migration path
 ```
 
 ## Setup
@@ -78,3 +82,22 @@ python3 -m http.server 8000
 ```
 
 Then visit `http://localhost:8000`. App shell pages require an authenticated Supabase session; the admin portal is at `/admin/login.html`.
+
+## Security & Deployment
+
+- **Static deployment** — no build step/`package.json`; deploy the folder as-is to Vercel.
+- **`vercel.json`** — security headers: HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, strict Referrer/Permissions-Policy, and a Content-Security-Policy that allows scripts only from `self` and the SRI-pinned Supabase CDN.
+- **SRI / pinned deps** — every page loads `@supabase/supabase-js@2.46.1` from jsDelivr with a SHA-384 integrity hash (`crossorigin="anonymous"`).
+- **`robots.txt`** / **`.well-known/security.txt`** — crawler rules and a security contact.
+- **Contact form** — submits to `public.contact_messages` (insert-only for anon/authenticated; staff read via service role). Migration `032_contact_messages.sql` must be applied for it to work.
+
+## Manual DB approval / external verification
+
+The following migrations modify data on **existing** databases and require manual review/approval before running:
+
+- `030_remove_otp_purchase.sql` — archives then drops `otp_purchases`, removes OTP/MoonPay settings (including the historical Bitcoin wallet address), drops `withdrawals.otp_source`, and redefines transfer/withdrawal RPCs to PIN + admin-code verification only. Existing confirmed OTP codes stop working immediately.
+- `031_remove_fabricated_transactions.sql` — archives then deletes fabricated seed history (prefixes NTB-MK/NTB-ME/MTR-MK/MTR-ME on the two demo accounts) and reverses the exact net balance effect, floored at zero. Idempotent and atomic.
+- `032_contact_messages.sql` — additive only (new table + RLS); safe to run on any environment.
+
+**Disclosure:** MeridianTrustRegion is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured. Regulatory/insurance claims have been removed from the UI.
+

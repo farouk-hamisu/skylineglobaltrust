@@ -1,17 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1c4f9c"/>
+    <linearGradient id="mtr-navy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f3d77"/>
       <stop offset="1" stop-color="#0b2a5e"/>
     </linearGradient>
-    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="mtr-gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#e2b13c"/>
-      <stop offset="1" stop-color="#b8860b"/>
+      <stop offset="1" stop-color="#c9912c"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#tile)"/>
-  <rect x="17" y="20" width="7" height="24" rx="3.5" fill="#fff"/>
-  <rect x="40" y="20" width="7" height="24" rx="3.5" fill="#fff"/>
-  <path d="M 21 22 L 43 42" stroke="url(#gold)" stroke-width="7" stroke-linecap="round"/>
-  <circle cx="47" cy="13" r="3" fill="url(#gold)"/>
+  <!-- Shield / vault backdrop -->
+  <rect x="2" y="2" width="60" height="60" rx="12" fill="url(#mtr-navy)"/>
+  <!-- Trust gate: two arches forming an abstract M+R mark -->
+  <path d="M 18 20 Q 22 8 26 20" stroke="url(#mtr-gold)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M 26 20 Q 30 8 34 20" stroke="url(#mtr-gold)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M 34 20 Q 38 8 42 20" stroke="url(#mtr-gold)" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <!-- Base line -->
+  <path d="M 18 20 L 42 20" stroke="#3d5a8c" stroke-width="5" stroke-linecap="round"/>
 </svg>
