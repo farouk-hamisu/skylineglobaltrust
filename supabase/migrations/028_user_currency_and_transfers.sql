@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 028
+-- MeridianTrustRegion - Migration 028
 -- User-Specific Currency Management and Unified Transfer Terminology.
 --
 -- 1. Currencies & Exchange Rates:
@@ -60,6 +60,8 @@ end $$;
 -- ===========================================================================
 -- 2. Enhanced admin_set_user_currency
 -- ===========================================================================
+drop function if exists public.admin_set_user_currency(text, uuid, text);
+
 create or replace function public.admin_set_user_currency(
   p_token text,
   p_user_id uuid,
@@ -117,6 +119,8 @@ grant execute on function public.admin_set_user_currency(text, uuid, text) to an
 -- ===========================================================================
 -- 3. Transfer Terminology for customer_create_withdrawal
 -- ===========================================================================
+drop function if exists public.customer_create_withdrawal(uuid, uuid, text, numeric, text, jsonb, text, text, text);
+
 create or replace function public.customer_create_withdrawal(
   p_user_id            uuid,
   p_from_account_id    uuid,
@@ -131,126 +135,209 @@ create or replace function public.customer_create_withdrawal(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public
 as $$
 declare
-  v_user        public.profiles%rowtype;
-  v_account     public.accounts%rowtype;
-  v_balance     public.account_balances%rowtype;
-  v_methods     jsonb;
-  v_mcfg        jsonb;
-  v_method      text := lower(trim(p_method));
-  v_amount      numeric := round(coalesce(p_amount, 0), 2);
-  v_fee         numeric;
-  v_min         numeric;
-  v_max         numeric;
-  v_total       numeric;
-  v_label       text := trim(coalesce(p_recipient_label, ''));
-  v_otp_req     boolean;
-  v_otp_check   jsonb;
-  v_ref         text;
-  v_wd          public.withdrawals%rowtype;
-  v_existing_id uuid;
+  v_account public.accounts%rowtype;
+  v_balance numeric;
+  v_fee numeric;
+  v_min numeric;
+  v_max numeric;
+  v_methods jsonb;
+  v_method_cfg jsonb;
+  v_otp_required boolean := true;
+  v_check jsonb;
+  v_wd public.withdrawals%rowtype;
+  v_created boolean := true;
+  v_label text;
+  v_details jsonb;
+  v_sender text;
+  v_key text;
+  v_val text;
+  v_req text[];
+  v_networks jsonb;
 begin
   if p_user_id is distinct from auth.uid() then
     raise exception 'FORBIDDEN';
   end if;
 
-  select * into v_user from public.profiles where id = p_user_id for update;
-  if not found then raise exception 'USER_NOT_FOUND'; end if;
-  if v_user.status <> 'active' then raise exception 'ACCOUNT_INACTIVE'; end if;
-  if v_user.outgoing_transfers_enabled = false then
-    raise exception 'OUTGOING_TRANSFERS_DISABLED: %', coalesce(v_user.outgoing_transfers_disabled_reason, 'Outgoing transfers disabled');
-  end if;
-
-  if not public.verify_user_pin(p_user_id, p_pin) then
-    raise exception 'INVALID_PIN';
-  end if;
-
-  if p_request_id is not null and trim(p_request_id) <> '' then
-    select id into v_existing_id from public.withdrawals
-      where user_id = p_user_id and request_id = trim(p_request_id);
-    if v_existing_id is not null then
-      select * into v_wd from public.withdrawals where id = v_existing_id;
+  -- Idempotent replay: return the existing row before touching the OTP.
+  if p_request_id is not null then
+    select * into v_wd from public.withdrawals
+      where user_id = p_user_id and request_id = p_request_id;
+    if found then
       return jsonb_build_object(
-        'id', v_wd.id, 'reference', v_wd.reference, 'amount', v_wd.amount,
-        'fee', v_wd.fee, 'currency', v_wd.currency, 'status', v_wd.status, 'replayed', true
+        'result', 'OK', 'status', v_wd.status, 'id', v_wd.id, 'reference', v_wd.reference,
+        'created', false, 'amount', v_wd.amount, 'currency', v_wd.currency,
+        'fee', v_wd.fee, 'method', v_wd.method
       );
     end if;
   end if;
 
-  select * into v_account from public.accounts where id = p_from_account_id for update;
-  if not found or v_account.user_id <> p_user_id then raise exception 'INVALID_ACCOUNT'; end if;
-  if v_account.status <> 'active' then raise exception 'ACCOUNT_INACTIVE'; end if;
+  perform public.require_customer_pin(p_user_id, p_pin);
+  perform public.require_outgoing_transfers(p_user_id);
+
+  select * into v_account from public.accounts
+    where id = p_from_account_id and user_id = p_user_id and status = 'active'
+    for update;
+  if not found then
+    raise exception 'INVALID_ACCOUNT';
+  end if;
+
+  if p_method is null or p_method not in (
+    'usdt', 'btc', 'paypal', 'cashapp', 'wire', 'wise', 'payoneer', 'skrill', 'stripe'
+  ) then
+    raise exception 'INVALID_METHOD';
+  end if;
 
   v_methods := public.withdrawal_setting_json('withdrawal_methods', '{}'::jsonb);
-  v_mcfg := v_methods -> v_method;
-  if v_mcfg is null or (v_mcfg ->> 'enabled')::boolean is not true then
+  v_method_cfg := v_methods -> p_method;
+  if v_method_cfg is null or jsonb_typeof(v_method_cfg) <> 'object' then
+    raise exception 'METHOD_UNAVAILABLE';
+  end if;
+  if coalesce((v_method_cfg ->> 'enabled')::boolean, false) is not true then
     raise exception 'METHOD_DISABLED';
   end if;
 
-  if v_label = '' then raise exception 'RECIPIENT_REQUIRED'; end if;
-  if v_amount <= 0 then raise exception 'INVALID_AMOUNT'; end if;
+  if p_amount is null or p_amount <= 0 then
+    raise exception 'INVALID_AMOUNT';
+  end if;
+  if p_amount > 1000000000 then
+    raise exception 'AMOUNT_ABOVE_MAXIMUM';
+  end if;
+  v_min := public.withdrawal_setting_number('withdrawal_min_amount', 0);
+  v_max := public.withdrawal_setting_number('withdrawal_max_amount', 0);
+  if v_min > 0 and p_amount < v_min then
+    raise exception 'AMOUNT_BELOW_MINIMUM';
+  end if;
+  if v_max > 0 and p_amount > v_max then
+    raise exception 'AMOUNT_ABOVE_MAXIMUM';
+  end if;
 
-  v_fee := coalesce(public.withdrawal_setting_number('withdrawal_fee', 0), 0);
-  v_min := coalesce(public.withdrawal_setting_number('withdrawal_min_amount', 0), 0);
-  v_max := coalesce(public.withdrawal_setting_number('withdrawal_max_amount', 0), 0);
+  v_fee := public.withdrawal_setting_number('withdrawal_fee', 0);
+  if v_fee is null or v_fee < 0 then
+    v_fee := 0;
+  end if;
 
-  if v_min > 0 and v_amount < v_min then raise exception 'BELOW_MINIMUM'; end if;
-  if v_max > 0 and v_amount > v_max then raise exception 'ABOVE_MAXIMUM'; end if;
-
-  v_total := v_amount + v_fee;
-
-  select * into v_balance from public.account_balances where account_id = p_from_account_id for update;
-  if not found or v_balance.available_balance < v_total then
+  select available_balance into v_balance
+    from public.account_balances where account_id = p_from_account_id;
+  if v_balance is null or v_balance < (p_amount + v_fee) then
     raise exception 'INSUFFICIENT_FUNDS';
   end if;
 
-  v_otp_req := public.withdrawal_setting_bool('otp_required_for_transfers', true);
-  if v_otp_req then
-    v_otp_check := public.withdrawal_check_otp(p_user_id, p_otp_code);
-    if (v_otp_check ->> 'result') <> 'OK' then
-      raise exception 'OTP_INVALID: %', coalesce(v_otp_check ->> 'reason', 'unknown');
+  -- Recipient validation: label, required fields per method, no credentials.
+  v_label := nullif(trim(coalesce(p_recipient_label, '')), '');
+  if v_label is null then
+    raise exception 'RECIPIENT_REQUIRED';
+  end if;
+  if length(v_label) > 160 then
+    raise exception 'RECIPIENT_TOO_LONG';
+  end if;
+  if p_recipient_details is null or jsonb_typeof(p_recipient_details) <> 'object' then
+    raise exception 'RECIPIENT_DETAILS_REQUIRED';
+  end if;
+  if exists (
+    select 1 from jsonb_object_keys(p_recipient_details) k
+    where lower(k) in (
+      'password', 'passcode', 'pin', 'ssn', 'social_security', 'private_key',
+      'secret_key', 'seed', 'recovery_phrase', 'mnemonic', 'cvv', 'card_number'
+    )
+  ) then
+    raise exception 'SENSITIVE_DETAILS_NOT_ALLOWED';
+  end if;
+
+  v_req := case p_method
+    when 'usdt'     then array['address', 'network']
+    when 'btc'      then array['address']
+    when 'paypal'   then array['email']
+    when 'cashapp'  then array['cashtag']
+    when 'wire'     then array['beneficiary_name', 'bank_name', 'account_number', 'routing_number']
+    when 'wise'     then array['recipient_name', 'email']
+    when 'payoneer' then array['recipient_name', 'email']
+    when 'skrill'   then array['recipient_name', 'email']
+    when 'stripe'   then array['connected_account']
+    else array[]::text[]
+  end;
+
+  foreach v_key in array v_req loop
+    v_val := nullif(trim(coalesce(p_recipient_details ->> v_key, '')), '');
+    if v_val is null then
+      raise exception 'MISSING_FIELD:%', v_key;
+    end if;
+    if length(v_val) > 300 then
+      raise exception 'FIELD_TOO_LONG:%', v_key;
+    end if;
+    if v_key = 'email' and v_val !~* '^[^@[:space:]]+@[^@[:space:]]+\.[A-Za-z]{2,}$' then
+      raise exception 'INVALID_EMAIL';
+    end if;
+    if v_key = 'cashtag' and regexp_replace(v_val, '^\$', '') !~ '^[A-Za-z0-9_]{1,32}$' then
+      raise exception 'INVALID_CASHTAG';
+    end if;
+  end loop;
+
+  if p_method = 'usdt' then
+    v_networks := coalesce(v_method_cfg -> 'networks', '[]'::jsonb);
+    v_val := lower(nullif(trim(coalesce(p_recipient_details ->> 'network', '')), ''));
+    if v_val is null then
+      raise exception 'MISSING_FIELD:network';
+    end if;
+    if not exists (
+      select 1 from jsonb_array_elements_text(v_networks) n where lower(n) = v_val
+    ) then
+      raise exception 'NETWORK_NOT_SUPPORTED';
     end if;
   end if;
 
-  v_ref := 'TRF-' || upper(substr(v_method, 1, 3)) || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
+  -- Admin OTP toggle: missing/invalid setting means REQUIRED (fail closed).
+  v_otp_required := public.withdrawal_setting_bool('otp_required_for_transfers', true);
+  if v_otp_required then
+    if p_otp_code is null or trim(p_otp_code) = '' then
+      raise exception 'OTP_REQUIRED';
+    end if;
+    v_check := public.withdrawal_check_otp(p_user_id, p_otp_code);
+    if (v_check ->> 'result') <> 'OK' then
+      return v_check;
+    end if;
+  end if;
 
-  update public.account_balances
-     set available_balance = available_balance - v_total,
-         ledger_balance    = ledger_balance - v_total,
-         updated_at        = now()
-   where id = v_balance.id;
+  select full_name into v_sender from public.profiles where id = p_user_id;
 
   insert into public.withdrawals (
-    reference, request_id, user_id, from_account_id, method, recipient_label,
-    recipient_details, amount, fee, currency, status, otp_source
+    reference, request_id, user_id, from_account_id, method,
+    recipient_label, recipient_details, amount, fee, currency, status, otp_source
   ) values (
-    v_ref, nullif(trim(coalesce(p_request_id, '')), ''), p_user_id, p_from_account_id,
-    v_method, v_label, coalesce(p_recipient_details, '{}'::jsonb),
-    v_amount, v_fee, v_account.currency, 'pending',
-    case when v_otp_req then coalesce(v_otp_check ->> 'source', 'purchased_otp') else 'disabled' end
-  ) returning * into v_wd;
+    public.generate_reference('WD'), p_request_id, p_user_id, p_from_account_id, p_method,
+    v_label, p_recipient_details, p_amount, v_fee, v_account.currency, 'pending',
+    case when v_otp_required then 'purchased_otp' else null end
+  )
+  on conflict (user_id, request_id) where request_id is not null do nothing
+  returning * into v_wd;
 
-  insert into public.transactions (
-    account_id, user_id, type, direction, amount, fee, currency, status,
-    description, sender, recipient, reference, related_id
-  ) values (
-    p_from_account_id, p_user_id, 'withdrawal', 'debit', v_total, v_fee, v_account.currency,
-    'pending', 'Transfer via ' || upper(v_method) || ' to ' || v_label,
-    v_account.account_name, v_label, v_ref, v_wd.id
-  );
+  if not found then
+    select * into v_wd from public.withdrawals
+      where user_id = p_user_id and request_id = p_request_id;
+    v_created := false;
+  end if;
 
-  insert into public.notifications (user_id, title, message, type) values (
-    p_user_id, 'Transfer submitted',
-    'Your transfer of ' || to_char(v_amount, 'FM9,999,999,990.00') || ' ' || v_account.currency ||
-      ' via ' || upper(v_method) || ' (' || v_ref || ') is pending review.',
-    'transfer'
-  );
+  if v_created then
+    perform public.apply_balance_change(p_from_account_id, -(p_amount + v_fee), v_account.currency);
+    perform public.record_transaction(
+      p_user_id, p_from_account_id, 'withdrawal', 'debit', p_amount, v_account.currency,
+      'pending', 'Transfer via ' || upper(p_method) || ' to ' || v_label,
+      v_sender, v_label, v_fee, v_wd.id
+    );
+    perform public.notify_user(
+      p_user_id, 'Transfer submitted',
+      'Your transfer of ' || to_char(p_amount, 'FM9,999,999,990.00') || ' ' || v_account.currency ||
+      ' via ' || upper(p_method) || ' was submitted for review. Ref: ' || v_wd.reference || '.',
+      'transfer'
+    );
+  end if;
 
   return jsonb_build_object(
-    'id', v_wd.id, 'reference', v_wd.reference, 'amount', v_wd.amount,
-    'fee', v_wd.fee, 'currency', v_wd.currency, 'status', v_wd.status, 'replayed', false
+    'result', 'OK', 'status', v_wd.status, 'id', v_wd.id, 'reference', v_wd.reference,
+    'created', v_created, 'amount', v_wd.amount, 'currency', v_wd.currency,
+    'fee', v_wd.fee, 'method', v_wd.method
   );
 end;
 $$;
@@ -260,52 +347,56 @@ grant execute on function public.customer_create_withdrawal(uuid, uuid, text, nu
 -- ===========================================================================
 -- 4. Transfer Terminology for customer_cancel_withdrawal
 -- ===========================================================================
-create or replace function public.customer_cancel_withdrawal(
-  p_user_id uuid,
-  p_withdrawal_id uuid
-)
+drop function if exists public.customer_cancel_withdrawal(uuid, uuid);
+
+create or replace function public.customer_cancel_withdrawal(p_user_id uuid, p_withdrawal_id uuid)
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, extensions
+set search_path = public
 as $$
 declare
-  v_wd    public.withdrawals%rowtype;
-  v_total numeric;
+  v_wd public.withdrawals%rowtype;
+  v_sender text;
 begin
-  if p_user_id is distinct from auth.uid() then raise exception 'FORBIDDEN'; end if;
-  select * into v_wd from public.withdrawals where id = p_withdrawal_id and user_id = p_user_id for update;
-  if not found then raise exception 'TRANSFER_NOT_FOUND'; end if;
-  if v_wd.status not in ('pending', 'processing') then
-    raise exception 'CANNOT_CANCEL_IN_STATUS: %', v_wd.status;
+  if p_user_id is distinct from auth.uid() then
+    raise exception 'FORBIDDEN';
   end if;
 
-  v_total := v_wd.amount + v_wd.fee;
+  select * into v_wd from public.withdrawals
+    where id = p_withdrawal_id and user_id = p_user_id for update;
+  if not found then
+    raise exception 'WITHDRAWAL_NOT_FOUND';
+  end if;
 
-  update public.account_balances
-     set available_balance = available_balance + v_total,
-         ledger_balance    = ledger_balance + v_total,
-         updated_at        = now()
-   where account_id = v_wd.from_account_id;
+  if v_wd.status not in ('pending', 'processing') then
+    raise exception 'CANNOT_CANCEL_IN_STATUS';
+  end if;
 
+  perform public.apply_balance_change(v_wd.from_account_id, v_wd.amount + v_wd.fee, v_wd.currency);
   update public.withdrawals
-     set status = 'cancelled', failure_reason = 'Cancelled by customer',
-         completed_at = now(), updated_at = now()
-   where id = v_wd.id;
-
-  update public.transactions
      set status = 'cancelled',
-         description = description || ' (Cancelled by customer)'
+         failure_reason = coalesce(v_wd.failure_reason, 'Cancelled by customer'),
+         updated_at = now()
+   where id = v_wd.id;
+  update public.transactions set status = 'cancelled', updated_at = now()
    where related_id = v_wd.id and direction = 'debit';
 
-  insert into public.notifications (user_id, title, message, type) values (
+  select full_name into v_sender from public.profiles where id = p_user_id;
+  perform public.record_transaction(
+    p_user_id, v_wd.from_account_id, 'reversal', 'credit',
+    v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
+    'Refund - cancelled transfer ' || v_wd.reference,
+    'MeridianTrustRegion', coalesce(v_sender, 'Customer'), 0, v_wd.id
+  );
+  perform public.notify_user(
     p_user_id, 'Transfer cancelled',
     'Transfer ' || v_wd.reference || ' was cancelled and ' ||
-      to_char(v_total, 'FM9,999,999,990.00') || ' ' || v_wd.currency || ' was returned to your account.',
-    'transfer'
+    to_char(v_wd.amount + v_wd.fee, 'FM9,999,999,990.00') || ' ' || v_wd.currency ||
+    ' was returned to your account.', 'transfer'
   );
 
-  return jsonb_build_object('result', 'OK', 'id', v_wd.id, 'status', 'cancelled');
+  return jsonb_build_object('status', 'cancelled', 'id', v_wd.id, 'reference', v_wd.reference);
 end;
 $$;
 
@@ -314,93 +405,93 @@ grant execute on function public.customer_cancel_withdrawal(uuid, uuid) to authe
 -- ===========================================================================
 -- 5. Transfer Terminology for admin_update_withdrawal
 -- ===========================================================================
+drop function if exists public.admin_update_withdrawal(text, uuid, text, text);
+
 create or replace function public.admin_update_withdrawal(
-  p_token text,
-  p_withdrawal_id uuid,
-  p_status text,
-  p_reason text default null
+  p_token text, p_withdrawal_id uuid, p_status text, p_reason text default null
 )
-returns jsonb
+returns void
 language plpgsql
 security definer
 set search_path = public, extensions
 as $$
 declare
-  v_old   jsonb;
-  v_new   jsonb;
-  v_wd    public.withdrawals%rowtype;
-  v_acc   public.accounts%rowtype;
-  v_total numeric;
+  v_old jsonb;
+  v_wd public.withdrawals%rowtype;
+  v_refund boolean := false;
+  v_user_name text;
 begin
   if not public.admin_can(p_token, 'transfers.manage') then
     raise exception 'FORBIDDEN';
   end if;
-
-  select * into v_wd from public.withdrawals where id = p_withdrawal_id for update;
-  if not found then raise exception 'TRANSFER_NOT_FOUND'; end if;
-
   if p_status not in ('pending', 'processing', 'completed', 'failed', 'cancelled', 'reversed') then
-    raise exception 'INVALID_STATUS: %', p_status;
+    raise exception 'INVALID_STATUS';
   end if;
 
+  select * into v_wd from public.withdrawals where id = p_withdrawal_id for update;
+  if not found then
+    raise exception 'WITHDRAWAL_NOT_FOUND';
+  end if;
+
+  if v_wd.status = p_status then
+    return;
+  end if;
+
+  if not (
+    (v_wd.status = 'pending'     and p_status in ('processing', 'completed', 'failed', 'cancelled')) or
+    (v_wd.status = 'processing'  and p_status in ('completed', 'failed', 'cancelled')) or
+    (v_wd.status = 'completed'   and p_status = 'reversed')
+  ) then
+    raise exception 'INVALID_STATUS_TRANSITION';
+  end if;
+
+  v_refund := p_status in ('failed', 'cancelled', 'reversed');
   select to_jsonb(w) into v_old from public.withdrawals w where id = p_withdrawal_id;
-  v_total := v_wd.amount + v_wd.fee;
 
   update public.withdrawals
      set status = p_status,
-         failure_reason = case when p_status in ('failed', 'cancelled', 'reversed') then coalesce(nullif(trim(p_reason), ''), v_wd.failure_reason) else v_wd.failure_reason end,
-         completed_at = case when p_status in ('completed', 'failed', 'cancelled', 'reversed') then coalesce(v_wd.completed_at, now()) else null end,
+         failure_reason = case
+           when p_status in ('failed', 'cancelled', 'reversed')
+             then coalesce(nullif(trim(p_reason), ''), failure_reason, p_status)
+           else failure_reason
+         end,
+         completed_at = case when p_status = 'completed' then now() else completed_at end,
          updated_at = now()
    where id = p_withdrawal_id;
 
-  update public.transactions
-     set status = p_status,
-         updated_at = now()
+  update public.transactions set status = p_status, updated_at = now()
    where related_id = p_withdrawal_id and direction = 'debit';
 
-  if p_status in ('failed', 'cancelled', 'reversed') and v_wd.status not in ('failed', 'cancelled', 'reversed') then
-    update public.account_balances
-       set available_balance = available_balance + v_total,
-           ledger_balance    = ledger_balance + v_total,
-           updated_at        = now()
-     where account_id = v_wd.from_account_id;
-
-    select * into v_acc from public.accounts where id = v_wd.from_account_id;
-    insert into public.transactions (
-      account_id, user_id, type, direction, amount, fee, currency, status,
-      description, sender, recipient, reference, related_id
-    ) values (
-      v_wd.from_account_id, v_wd.user_id, 'reversal', 'credit', v_total, 0, v_wd.currency, 'completed',
+  if v_refund then
+    perform public.apply_balance_change(v_wd.from_account_id, v_wd.amount + v_wd.fee, v_wd.currency);
+    select full_name into v_user_name from public.profiles where id = v_wd.user_id;
+    perform public.record_transaction(
+      v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
+      v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
       'Refund - transfer ' || v_wd.reference || ' (' || p_status || ')',
-      'Bank System', v_acc.account_name,
-      'REF-' || v_wd.reference, v_wd.id
+      'MeridianTrustRegion', coalesce(v_user_name, 'Customer'), 0, v_wd.id
     );
   end if;
 
   if p_status = 'completed' then
-    insert into public.notifications (user_id, title, message, type) values (
+    perform public.notify_user(
       v_wd.user_id, 'Transfer completed',
       'Your transfer of ' || to_char(v_wd.amount, 'FM9,999,999,990.00') || ' ' || v_wd.currency ||
-        ' (' || v_wd.reference || ') has been successfully processed.',
-      'transfer'
+      ' via ' || upper(v_wd.method) || ' has been completed. Ref: ' || v_wd.reference || '.', 'transfer'
     );
   elsif p_status in ('failed', 'cancelled', 'reversed') then
-    insert into public.notifications (user_id, title, message, type) values (
+    perform public.notify_user(
       v_wd.user_id, 'Transfer ' || p_status,
       'Transfer ' || v_wd.reference || ' is now ' || p_status || '. ' ||
-        to_char(v_total, 'FM9,999,999,990.00') || ' ' || v_wd.currency || ' was credited back to your account.' ||
-        case when p_reason is not null and trim(p_reason) <> '' then ' Reason: ' || trim(p_reason) else '' end,
+      case when v_refund then to_char(v_wd.amount + v_wd.fee, 'FM9,999,999,990.00') || ' ' || v_wd.currency || ' was returned to your account.' else '' end,
       'transfer'
     );
   end if;
 
-  select to_jsonb(w) into v_new from public.withdrawals w where id = p_withdrawal_id;
   perform public.log_audit(
     p_token, 'UPDATE_STATUS', 'transfer', p_withdrawal_id::text, v_old,
     jsonb_build_object('status', p_status, 'reason', p_reason)
   );
-
-  return v_new;
 end;
 $$;
 

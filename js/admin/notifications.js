@@ -1,4 +1,4 @@
-// NationalRegionB — Admin notifications module
+// MeridianTrustRegion — Admin notifications module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

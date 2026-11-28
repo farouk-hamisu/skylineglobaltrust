@@ -1,4 +1,4 @@
-// NationalRegionB — UI helpers (toast, modal, formatters, badges, loading)
+// MeridianTrustRegion — UI helpers (toast, modal, formatters, badges, loading)
 (function (global) {
   'use strict';
 
@@ -362,7 +362,7 @@
     const faceClass = 'card-face card-face--' + brand + (frozen ? ' is-frozen' : '');
     return '<div class="' + faceClass + '" data-cvv="' + cvv + '">' +
       '<div class="cf-top">' +
-        '<span class="cf-issuer">NationalRegion<em>B</em></span>' +
+        '<span class="cf-issuer">MeridianTrust<em>B</em></span>' +
         '<button class="cf-eye" type="button" aria-label="Show card number and CVV">' +
           ICONS.eye + ICONS.eyeOff +
         '</button>' +
@@ -640,8 +640,6 @@
       TRANSFER_NOT_VERIFIABLE: 'This transfer is not awaiting verification.',
       CODE_NOT_FOUND: 'Verification code not found.',
       WITHDRAWAL_NOT_FOUND: 'Withdrawal not found.',
-      OTP_REQUIRED: 'A one-time verification code is required for this withdrawal. Please purchase an OTP code and try again.',
-      OTP_INVALID: 'The verification code is incorrect or no longer valid.',
       METHOD_UNAVAILABLE: 'This withdrawal method is currently unavailable.',
       METHOD_DISABLED: 'This withdrawal method is currently unavailable.',
       INVALID_METHOD: 'Please select a valid withdrawal method.',
@@ -1040,7 +1038,7 @@
       transfer.id = res.id;
       transfer.reference = res.reference;
       if (res.reference) subEl.textContent = res.reference;
-      // If OTP verification is disabled server-side, the transfer releases
+      // Transfers that do not require an admin-issued code release
       // immediately (status processing/completed/failed) — skip the code step.
       if (res.status && res.status !== 'awaiting_admin_verification') {
         renderResumeStatus(res);

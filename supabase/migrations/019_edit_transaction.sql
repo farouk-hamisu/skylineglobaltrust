@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 019
+-- MeridianTrustRegion - Migration 019
 -- Admin feature: edit an existing transaction in full.
 --
 -- Updates any combination of editable transaction details: time, amount,

@@ -1,7 +1,7 @@
--- NationalRegionB - Seed data (development / demo only)
+-- MeridianTrustRegion - Seed data (development / demo only)
 -- NOT for production. Credentials:
---   Customer: demo@nationalregionb.com  /  Demo@1234
---   Admin:    admin@nationalregionb.com /  Admin@123
+--   Customer: demo@meridiantrustregion.com  /  Demo@1234
+--   Admin:    admin@meridiantrustregion.com /  Admin@123
 
 -- Prevent the profile trigger from auto-creating random accounts during
 -- seeding; accounts are created explicitly below. Re-enabled at the end.
@@ -75,14 +75,14 @@ insert into public.admin_roles (name, permissions) values
 -- Admin users (password hashed at seed time)
 -- ---------------------------------------------------------------------------
 insert into public.admin_users (email, password_hash, full_name, role_id, status)
-select 'admin@nationalregionb.com', public.admin_hash_password('Admin@123'), 'System Administrator', r.id, 'active'
+select 'admin@meridiantrustregion.com', public.admin_hash_password('Admin@123'), 'System Administrator', r.id, 'active'
 from public.admin_roles r where r.name = 'super_admin' on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- System settings
 -- ---------------------------------------------------------------------------
 insert into public.system_settings (key, value, description) values
-  ('bank_name', '"NationalRegionB"', 'Institution display name'),
+  ('bank_name', '"MeridianTrustRegion"', 'Institution display name'),
   ('currency', '"USD"', 'Default currency code'),
   ('local_transfer_fee', '0', 'Flat local transfer fee'),
   ('intl_transfer_fee', '15', 'Flat international transfer fee'),
@@ -100,7 +100,7 @@ insert into auth.users (
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated',
-  'demo@nationalregionb.com', public.admin_hash_password('Demo@1234'), now(),
+  'demo@meridiantrustregion.com', public.admin_hash_password('Demo@1234'), now(),
   jsonb_build_object('provider', 'email', 'providers', '["email"]'),
   jsonb_build_object('full_name', 'Alex Morgan'),
   now(), now(), '', '', '', ''
@@ -111,13 +111,13 @@ values (
   gen_random_uuid(),
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000001',
-  jsonb_build_object('sub', '00000000-0000-0000-0000-000000000001', 'email', 'demo@nationalregionb.com'),
+  jsonb_build_object('sub', '00000000-0000-0000-0000-000000000001', 'email', 'demo@meridiantrustregion.com'),
   'email', now(), now(), now()
 ) on conflict do nothing;
 
 insert into public.profiles (id, email, full_name, phone, avatar_url, address, city, country, status, kyc_status, date_of_birth)
 values (
-  '00000000-0000-0000-0000-000000000001', 'demo@nationalregionb.com', 'Alex Morgan',
+  '00000000-0000-0000-0000-000000000001', 'demo@meridiantrustregion.com', 'Alex Morgan',
   '+1 (415) 555-0132', null, '2210 Market Street', 'San Francisco', 'United States', 'active', 'verified', '1991-04-12'
 )
 on conflict (id) do update set
@@ -140,22 +140,22 @@ insert into public.account_balances (account_id, available_balance, ledger_balan
 -- Beneficiaries
 -- ---------------------------------------------------------------------------
 insert into public.beneficiaries (user_id, name, bank_name, account_number, country, currency, is_international) values
-  ('00000000-0000-0000-0000-000000000001', 'Jordan Blake', 'NationalRegionB', '4800000000000022', 'United States', 'USD', false),
-  ('00000000-0000-0000-0000-000000000001', 'Sophia Carter', 'NationalRegionB', '4800000000000023', 'United States', 'USD', false),
+  ('00000000-0000-0000-0000-000000000001', 'Jordan Blake', 'MeridianTrustRegion', '4800000000000022', 'United States', 'USD', false),
+  ('00000000-0000-0000-0000-000000000001', 'Sophia Carter', 'MeridianTrustRegion', '4800000000000023', 'United States', 'USD', false),
   ('00000000-0000-0000-0000-000000000001', 'Liam O''Connor', 'Deutsche Bank', 'DE89370400440532013000', 'Germany', 'EUR', true) on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Transactions
 -- ---------------------------------------------------------------------------
 insert into public.transactions (reference, user_id, account_id, type, direction, amount, currency, fee, status, description, sender, recipient, created_at) values
-  ('NTB-DEP0001', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'deposit', 'credit', 5000.00, 'USD', 0, 'completed', 'Salary deposit', 'Acme Corp', 'Alex Morgan', now() - interval '2 days'),
-  ('NTB-LT0001',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'local_transfer', 'debit', 1200.00, 'USD', 0, 'completed', 'Rent payment', 'Alex Morgan', 'Jordan Blake', now() - interval '3 days'),
-  ('NTB-SW0001',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'currency_swap', 'debit', 2000.00, 'USD', 10.00, 'completed', 'Currency swap USD to EUR', 'Alex Morgan', 'USD -> EUR', now() - interval '5 days'),
-  ('NTB-CTX0001', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 89.50, 'USD', 0, 'completed', 'ATM withdrawal', 'Alex Morgan', 'ATM', now() - interval '6 days'),
-  ('NTB-DEP0002', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'deposit', 'credit', 250.00, 'USD', 0, 'completed', 'Cash deposit', 'Cash Deposit', 'Alex Morgan', now() - interval '7 days'),
-  ('NTB-CTX0002', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 154.20, 'USD', 0, 'completed', 'Online purchase', 'Whole Foods Market', 'Alex Morgan', now() - interval '8 days'),
-  ('NTB-CTX0003', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 320.00, 'USD', 0, 'completed', 'Online purchase', 'Apple Inc.', 'Alex Morgan', now() - interval '10 days'),
-  ('NTB-LT0002',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'local_transfer', 'debit', 450.00, 'USD', 0, 'pending', 'Utilities payment', 'Alex Morgan', 'Pacific Gas & Electric', now() - interval '1 hour') on conflict do nothing;
+  ('MTR-DEP0001', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'deposit', 'credit', 5000.00, 'USD', 0, 'completed', 'Salary deposit', 'Acme Corp', 'Alex Morgan', now() - interval '2 days'),
+  ('MTR-LT0001',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'local_transfer', 'debit', 1200.00, 'USD', 0, 'completed', 'Rent payment', 'Alex Morgan', 'Jordan Blake', now() - interval '3 days'),
+  ('MTR-SW0001',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'currency_swap', 'debit', 2000.00, 'USD', 10.00, 'completed', 'Currency swap USD to EUR', 'Alex Morgan', 'USD -> EUR', now() - interval '5 days'),
+  ('MTR-CTX0001', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 89.50, 'USD', 0, 'completed', 'ATM withdrawal', 'Alex Morgan', 'ATM', now() - interval '6 days'),
+  ('MTR-DEP0002', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'deposit', 'credit', 250.00, 'USD', 0, 'completed', 'Cash deposit', 'Cash Deposit', 'Alex Morgan', now() - interval '7 days'),
+  ('MTR-CTX0002', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 154.20, 'USD', 0, 'completed', 'Online purchase', 'Whole Foods Market', 'Alex Morgan', now() - interval '8 days'),
+  ('MTR-CTX0003', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'withdrawal', 'debit', 320.00, 'USD', 0, 'completed', 'Online purchase', 'Apple Inc.', 'Alex Morgan', now() - interval '10 days'),
+  ('MTR-LT0002',  '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'local_transfer', 'debit', 450.00, 'USD', 0, 'pending', 'Utilities payment', 'Alex Morgan', 'Pacific Gas & Electric', now() - interval '1 hour') on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- Cards
@@ -209,7 +209,7 @@ insert into public.loan_repayments (loan_application_id, user_id, amount, curren
 -- Notifications
 -- ---------------------------------------------------------------------------
 insert into public.notifications (user_id, title, message, type, is_read, created_at) values
-  ('00000000-0000-0000-0000-000000000001', 'Transfer completed', 'Your transfer of 1,200.00 USD to Jordan Blake was completed. Ref: NTB-LT0001.', 'transfer', true, now() - interval '3 days'),
+  ('00000000-0000-0000-0000-000000000001', 'Transfer completed', 'Your transfer of 1,200.00 USD to Jordan Blake was completed. Ref: MTR-LT0001.', 'transfer', true, now() - interval '3 days'),
   ('00000000-0000-0000-0000-000000000001', 'Deposit received', 'Your deposit of 5,000.00 USD was completed. Ref: DEP-SEED-0001.', 'deposit', true, now() - interval '2 days'),
   ('00000000-0000-0000-0000-000000000001', 'Loan application received', 'Your Auto Loan application (LN-SEED-0002) is under review.', 'loan', false, now() - interval '3 days'),
   ('00000000-0000-0000-0000-000000000001', 'Currency swap completed', 'Swapped 2,000.00 USD to 1,835.00 EUR.', 'swap', false, now() - interval '5 days'),

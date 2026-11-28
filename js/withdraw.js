@@ -1,4 +1,4 @@
-// NationalRegionB — Unified Transfer module
+// MeridianTrustRegion — Unified Transfer module
 (async function () {
   await AppShell.init({ title: 'Transfer' });
   const user = Auth.user;
@@ -114,7 +114,7 @@
   }
 
   function defaultConfig() {
-    return { methods: defaultMethods(), fee: 0, min: 10, max: 250000, otp_required: true, currency: 'USD' };
+    return { methods: defaultMethods(), fee: 0, min: 10, max: 250000, currency: 'USD' };
   }
 
   function methodCfg(id) {
@@ -299,15 +299,6 @@
     document.getElementById('wd-total').textContent = UI.money(amount + fee, cur);
   }
 
-  function renderOtpHint() {
-    const el = document.getElementById('wd-otp-hint');
-    if (state.config && state.config.otp_required) {
-      el.innerHTML = 'A one-time verification code is required. <a href="otp-purchase.html">Buy an OTP code</a>';
-    } else {
-      el.textContent = '';
-    }
-  }
-
   function collectDetails() {
     const details = {};
     state.method.fields.forEach(function (f) {
@@ -357,19 +348,6 @@
     return { ok: false };
   }
 
-  function otpErrorText(res) {
-    const left = res && res.attempts_left;
-    switch (res && res.reason) {
-      case 'invalid': return 'Incorrect verification code.' + (left != null ? ' ' + left + ' attempt' + (left === 1 ? '' : 's') + ' remaining.' : '');
-      case 'expired': return 'This verification code has expired. Please purchase a new OTP code.';
-      case 'used': return 'This verification code has already been used.';
-      case 'locked': return 'Too many incorrect attempts — your code has been invalidated. Please purchase a new OTP code.';
-      case 'failed': return 'This verification code is no longer active. Please contact support.';
-      case 'none': return 'No valid verification code found. Please purchase an OTP code first.';
-      default: return 'The verification code could not be verified.';
-    }
-  }
-
   function friendlySubmitError(e) {
     const raw = (e && e.message ? e.message : String(e || '')).split('\n')[0].trim();
     if (raw.indexOf('does not exist') !== -1) {
@@ -388,7 +366,6 @@
     const acc = v.acc;
     const fee = feeValue();
     const cur = acc.currency;
-    const otpRequired = !!(state.config && state.config.otp_required);
     state.requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9));
 
     const detailRows = state.method.fields
@@ -396,14 +373,6 @@
       .map(function (f) {
         return '<div class="detail-item"><div class="k">' + UI.escapeHtml(f.label.replace(' (optional)', '')) + '</div><div class="v">' + UI.escapeHtml(v.details[f.k]) + '</div></div>';
       }).join('');
-
-    const otpBlock = otpRequired
-      ? '<div class="field" style="margin-top:14px"><label>One-time verification code</label>' +
-        '<input type="text" class="input" id="rv-otp" maxlength="8" autocomplete="off" spellcheck="false" autocapitalize="characters" ' +
-        'style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-family:ui-monospace,monospace;font-size:18px" placeholder="••••-XXXX">' +
-        '<div class="text-muted text-sm" style="margin-top:6px">Enter the 8-character code from your OTP purchase. ' +
-        '<a href="otp-purchase.html">Buy an OTP code</a></div></div>'
-      : '';
 
     const modal = UI.openModal(
       '<div class="detail-grid">' +
@@ -415,7 +384,7 @@
         '<div class="detail-item"><div class="k">Fee</div><div class="v">' + (fee > 0 ? UI.money(fee, cur) : 'Free') + '</div></div>' +
         '<div class="detail-item"><div class="k">Total debited</div><div class="v"><strong>' + UI.money(v.amount + fee, cur) + '</strong></div></div>' +
       '</div>' +
-      otpBlock +
+      '<div class="form-note" style="margin-top:12px">You will be asked for your 4-digit security PIN. Transfers are reviewed by bank staff before payout.</div>' +
       '<div class="form-error" id="rv-error" style="margin-top:10px"></div>',
       {
         title: 'Review Transfer',
@@ -430,22 +399,9 @@
       modal.close();
     });
 
-    if (otpRequired) {
-      const otpInput = modal.body.querySelector('#rv-otp');
-      setTimeout(function () { if (otpInput) otpInput.focus(); }, 60);
-    }
-
     submitBtn.addEventListener('click', async function () {
       if (state.submitting) return;
       errEl.textContent = '';
-      let otpCode = null;
-      if (otpRequired) {
-        otpCode = (modal.body.querySelector('#rv-otp').value || '').trim().toUpperCase();
-        if (!/^[A-Z0-9]{8}$/.test(otpCode)) {
-          errEl.textContent = 'Enter the full 8-character verification code.';
-          return;
-        }
-      }
 
       let pin;
       try {
@@ -470,7 +426,6 @@
           p_recipient_label: v.label,
           p_recipient_details: v.details,
           p_pin: pin,
-          p_otp_code: otpCode,
           p_request_id: state.requestId
         });
         state.submitting = false;
@@ -482,13 +437,7 @@
         state.submitting = false;
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirm & Submit';
-        if (res && res.result === 'INVALID') {
-          errEl.textContent = otpErrorText(res);
-          const otpEl = modal.body.querySelector('#rv-otp');
-          if (otpEl) { otpEl.value = ''; otpEl.focus(); }
-        } else {
-          errEl.textContent = 'The transfer could not be submitted. Please try again.';
-        }
+        errEl.textContent = 'The transfer could not be submitted. Please try again.';
       } catch (e) {
         state.submitting = false;
         submitBtn.disabled = false;
@@ -616,7 +565,6 @@
   await loadConfig();
   await loadAccounts();
   renderMethods();
-  renderOtpHint();
   loadHistory();
   PageLoader.hide();
 })();

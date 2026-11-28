@@ -1,4 +1,4 @@
-// NationalRegionB — Customer dashboard module
+// MeridianTrustRegion — Customer dashboard module
 (async function () {
   const profile = await AppShell.init({ title: 'Dashboard' });
   if (!profile) return;
@@ -8,13 +8,19 @@
 
   // ---------------- Load data ----------------
   async function loadData() {
-    const [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes] = await Promise.all([
+    const now = new Date();
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const sixMonthsStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
+
+    const [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes, flowRes] = await Promise.all([
       SB.from('accounts').select('*').eq('user_id', user.id).order('created_at'),
       SB.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(6),
       SB.from('cards').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
       SB.from('loan_applications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       SB.from('loan_repayments').select('*').eq('user_id', user.id),
-      SB.from('notifications').select('*').or('user_id.eq.' + user.id + ',is_global.eq.true').order('created_at', { ascending: false }).limit(4)
+      SB.from('notifications').select('*').or('user_id.eq.' + user.id + ',is_global.eq.true').order('created_at', { ascending: false }).limit(4),
+      SB.from('transactions').select('amount,direction,currency,created_at').eq('user_id', user.id).gte('created_at', monthStart.toISOString()),
+      SB.from('transactions').select('amount,direction,created_at').eq('user_id', user.id).gte('created_at', sixMonthsStart.toISOString())
     ]);
 
     state.accounts = accountsRes.error ? [] : (accountsRes.data || []);
@@ -29,90 +35,92 @@
     }
     balData.forEach(function (b) { state.balances[b.account_id] = b; });
 
-    const anyErr = [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes].some(function (r) { return r.error; });
+    const anyErr = [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes, flowRes].some(function (r) { return r.error; });
     if (anyErr) {
       console.warn('Some dashboard data could not be loaded (tables may not be created yet).');
     }
 
-    renderWelcome();
-    renderBalances();
+    renderGreeting();
+    renderSnapshot(monthRes.error ? [] : (monthRes.data || []));
+    renderAccounts();
     renderPendingVerifications();
     renderTransactions(txRes.error ? [] : (txRes.data || []));
     renderCards();
     renderLoans();
     renderNotifications(notifRes.error ? [] : (notifRes.data || []));
-    renderChart(txRes.error ? [] : (txRes.data || []));
+    renderChart(flowRes.error ? [] : (flowRes.data || []));
   }
 
   // ---------------- Rendering ----------------
-  function totalBalance() {
-    let t = 0;
-    const targetCur = UI.displayCurrency.code;
-    state.accounts.forEach(function (a) {
-      const b = state.balances[a.id];
-      if (b) {
-        const raw = Number(b.ledger_balance) || 0;
-        const conv = UI.displayCurrency.convert(raw, a.currency || 'USD', targetCur);
-        t += (conv !== null ? conv : raw);
-      }
-    });
-    return t;
-  }
-  function availableBalance() {
-    let t = 0;
-    const targetCur = UI.displayCurrency.code;
-    state.accounts.forEach(function (a) {
-      const b = state.balances[a.id];
-      if (b) {
-        const raw = Number(b.available_balance) || 0;
-        const conv = UI.displayCurrency.convert(raw, a.currency || 'USD', targetCur);
-        t += (conv !== null ? conv : raw);
-      }
-    });
-    return t;
+  function convert(amount, currency) {
+    const target = UI.displayCurrency.code;
+    const conv = UI.displayCurrency.convert(Number(amount) || 0, currency || 'USD', target);
+    return conv !== null ? conv : (Number(amount) || 0);
   }
 
-  function renderWelcome() {
-    // inject a welcome banner above the dash grid
-    const root = document.getElementById('page-root');
-    const banner = document.createElement('div');
-    banner.className = 'welcome-banner';
+  function renderGreeting() {
+    const el = document.getElementById('dash-greeting');
+    const dateEl = document.getElementById('dash-date');
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
-    banner.innerHTML =
-      '<div class="flex gap-2">' + UI.avatar(profile, { size: 'lg' }) + '<div><h2>' + greeting + ', ' + UI.escapeHtml((profile.full_name || '').split(' ')[0] || 'there') + '</h2>' +
-      '<p>Here is what is happening with your money today.</p></div></div>' +
-      '<a href="transactions.html" class="btn btn-gold btn-sm">View Transactions</a>';
-    root.insertBefore(banner, root.firstChild);
+    if (el) el.textContent = greeting;
+    if (dateEl) {
+      dateEl.textContent = new Date().toLocaleDateString('en-US', {
+        month: 'long', day: 'numeric', year: 'numeric'
+      });
+    }
   }
 
-  function renderBalances() {
-    const el = document.getElementById('balance-cards');
-    const targetCur = UI.displayCurrency.code;
-    const primary = state.cards[0];
-    const savings = state.accounts.filter(function (a) { return a.account_type === 'savings'; })
-      .reduce(function (s, a) {
-        const b = state.balances[a.id];
-        const raw = Number(b ? b.ledger_balance : 0) || 0;
-        const conv = UI.displayCurrency.convert(raw, a.currency || 'USD', targetCur);
-        return s + (conv !== null ? conv : raw);
-      }, 0);
-    const savingsCount = state.accounts.filter(function (a) { return a.account_type === 'savings'; }).length;
-    const holder = primary ? primary.card_holder : (profile.full_name || 'Card Holder');
+  function renderSnapshot(monthTx) {
+    const el = document.getElementById('snapshot-sub');
+    if (!el) return;
+    let net = 0;
+    monthTx.forEach(function (t) {
+      const amt = convert(t.amount, t.currency);
+      net += t.direction === 'credit' ? amt : -amt;
+    });
+    el.textContent = 'Your money in this month is ' + UI.money(net, UI.displayCurrency.code) + '.';
+  }
 
-    el.innerHTML =
-      '<div class="balance-cards">' +
-        '<div class="balance-card primary-balance cc-balance">' +
-          UI.renderCardFace(primary, { holder: holder }) +
-          '<div class="bc-bottom">' +
-            '<div class="bc-label">Total Balance</div>' +
-            '<div class="bc-amount">' + UI.money(totalBalance(), targetCur) + '</div>' +
-            '<div class="bc-sub">Across ' + state.accounts.length + ' account(s)</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="balance-card"><div class="bc-label">Available Balance</div><div class="bc-amount">' + UI.money(availableBalance(), targetCur) + '</div><div class="bc-sub">Ready to spend</div></div>' +
-        '<div class="balance-card"><div class="bc-label">Total Savings</div><div class="bc-amount">' + UI.money(savings, targetCur) + '</div><div class="bc-sub">' + savingsCount + ' savings account(s)</div></div>' +
+  function accountLabel(a) {
+    const name = (a.account_name || (a.account_type === 'savings' ? 'Savings' : 'Checking')).toUpperCase();
+    const digits = String(a.account_number || '').replace(/\D/g, '');
+    const last4 = digits ? digits.slice(-4) : '';
+    return { name: name, last4: last4 };
+  }
+
+  function renderAccounts() {
+    const el = document.getElementById('account-list');
+    const countEl = document.getElementById('account-count');
+    if (countEl) countEl.textContent = String(state.accounts.length);
+
+    if (!state.accounts.length) {
+      el.innerHTML = '<div class="account-empty">' +
+        '<p>No accounts are linked to your profile yet.</p>' +
+        '<a class="btn btn-primary btn-sm" href="contact.html">Contact support</a>' +
       '</div>';
+      return;
+    }
+
+    el.innerHTML = state.accounts.map(function (a) {
+      const b = state.balances[a.id] || {};
+      const label = accountLabel(a);
+      const available = Number(b.available_balance) || 0;
+      const numberHtml = label.last4
+        ? ' <span class="account-number">(…' + UI.escapeHtml(label.last4) + ')</span>'
+        : '';
+      return '<a class="account-row" href="transactions.html">' +
+        '<span class="account-main">' +
+          '<span class="account-name">' + UI.escapeHtml(label.name) + numberHtml + '</span>' +
+          '<span class="account-chevron" aria-hidden="true">›</span>' +
+        '</span>' +
+        '<span class="account-figures">' +
+          '<span class="account-amount">' + UI.money(available, a.currency || 'USD') + '</span>' +
+          '<span class="account-avail">Available balance</span>' +
+        '</span>' +
+        '<span class="account-bar" aria-hidden="true"></span>' +
+      '</a>';
+    }).join('');
   }
 
   function renderPendingVerifications() {

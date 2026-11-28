@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 023
+-- MeridianTrustRegion - Migration 023
 -- 1. OTP Purchase feature: customers buy a $100 Bitcoin-denominated
 --    "OTP code" used as the verification code for eligible cross-border
 --    transfers and crypto withdrawals. Payment is made in BTC to the

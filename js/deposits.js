@@ -1,4 +1,4 @@
-// NationalRegionB — Deposits module
+// MeridianTrustRegion — Deposits module
 (async function () {
   await AppShell.init({ title: 'Deposits' });
   const user = Auth.user;

@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 025
+-- MeridianTrustRegion - Migration 025
 -- MoonPay checkout URL generation (server-side URL signing).
 --
 -- Why this exists:
@@ -131,8 +131,8 @@ begin
 
   -- Redirect allowlist (open-redirect hardening); default to production.
   if p_redirect_url is null
-     or p_redirect_url !~ '^https?://(www\.nationalregionb\.com|nationalregionb\.com|localhost|127\.0\.0\.1)(:[0-9]+)?/otp-purchase\.html\?' then
-    v_redirect := 'https://www.nationalregionb.com/otp-purchase.html?moonpay=return&ref='
+     or p_redirect_url !~ '^https?://(www\.meridiantrustregion.com|meridiantrustregion.com|localhost|127\.0\.0\.1)(:[0-9]+)?/otp-purchase\.html\?' then
+    v_redirect := 'https://www.meridiantrustregion.com/otp-purchase.html?moonpay=return&ref='
                   || public.moonpay_urlencode(v_purchase.reference);
   else
     v_redirect := p_redirect_url;

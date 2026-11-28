@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 004
+-- MeridianTrustRegion - Migration 004
 -- Helper + financial functions (atomic financial operations)
 
 -- ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ begin
     reference, user_id, account_id, type, direction, amount, currency, status,
     description, sender, recipient, fee, related_id
   ) values (
-    public.generate_reference('NTB'), p_user_id, p_account_id, p_type, p_direction,
+    public.generate_reference('MTR'), p_user_id, p_account_id, p_type, p_direction,
     p_amount, p_currency, p_status, p_description, p_sender, p_recipient, p_fee, p_related_id
   )
   returning * into v_tx;
@@ -382,7 +382,7 @@ begin
 
   perform public.record_transaction(
     p_user_id, p_account_id, 'loan_repayment', 'debit', v_repayment.amount, v_repayment.currency,
-    'completed', 'Loan repayment', 'NationalRegionB',
+    'completed', 'Loan repayment', 'MeridianTrustRegion',
     coalesce((select name from public.loan_products lp
       join public.loan_applications la on la.product_id = lp.id
       where la.id = v_repayment.loan_application_id), 'Loan repayment'),

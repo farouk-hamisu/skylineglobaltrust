@@ -1,4 +1,4 @@
-// NationalRegionB — Customer authentication (Supabase Auth)
+// MeridianTrustRegion — Customer authentication (Supabase Auth)
 // Handles login/register/forgot/reset/logout, session persistence, protected pages.
 
 const Auth = {

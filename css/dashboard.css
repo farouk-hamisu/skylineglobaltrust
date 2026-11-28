@@ -1,117 +1,258 @@
 /* ============================================================
-   NationalRegionB — dashboard.css
-   Customer dashboard layout (desktop + mobile reference layouts)
+   MeridianTrustRegion — dashboard.css
+   Dashboard layout inspired by the mobile reference: greeting,
+   quick-action pills, snapshot card, navy account panel, product
+   tiles, and recent activity. Responsive for desktop + mobile.
    ============================================================ */
 
-.dash-grid {
+.dash {
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 24px;
+  align-items: start;
 }
+.dash-primary { min-width: 0; }
+.dash-secondary { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
 @media (max-width: 1100px) {
-  .dash-grid { grid-template-columns: 1fr; }
+  .dash { grid-template-columns: minmax(0, 1fr); }
+  .dash-secondary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .dash-secondary { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Balances row */
-.balance-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
-@media (max-width: 900px) { .balance-cards { grid-template-columns: 1fr; } }
-
-.balance-card {
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 20px; box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+/* ---------- Greeting ---------- */
+.dash-head { margin-bottom: 18px; }
+.dash-greeting {
+  font-size: clamp(26px, 3.6vw, 34px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--text);
+  margin: 0;
 }
-.balance-card.primary-balance {
-  background: linear-gradient(135deg, var(--primary), #1c4f9c); color: #fff; border: none;
+.dash-date { color: var(--muted); font-size: 15px; margin: 8px 0 0; }
+
+/* ---------- Quick actions ---------- */
+.quick-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px;
 }
-.balance-card .bc-label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .85; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
-.balance-card .bc-label svg { width: 15px; height: 15px; }
-.balance-card .bc-amount { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
-.balance-card .bc-sub { font-size: 12px; opacity: .75; margin-top: 4px; }
+.quick-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  color: var(--primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: border-color .15s, background .15s, transform .15s;
+}
+.quick-pill:hover { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-1px); }
+.quick-pill--icon {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+.qp-plus { font-size: 24px; line-height: 1; font-weight: 400; margin-top: -2px; }
 
-/* Dashboard two-column sections */
-.dash-main-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.dash-side-col { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+/* ---------- Snapshot ---------- */
+.snapshot-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  text-decoration: none;
+  color: inherit;
+  margin-bottom: 26px;
+  transition: box-shadow .16s, transform .16s;
+}
+.snapshot-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.snapshot-icon {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.snapshot-icon svg { width: 24px; height: 24px; }
+.snapshot-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.snapshot-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; color: var(--text); }
+.read-badge {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.snapshot-sub { font-size: 14px; color: var(--text-2); }
+.snapshot-chevron { color: var(--muted); font-size: 26px; line-height: 1; flex: none; }
 
-/* Chart area */
-.chart-box { position: relative; width: 100%; height: 240px; }
-.chart-box canvas { width: 100% !important; height: 100% !important; }
-.chart-legend { display: flex; gap: 18px; margin-top: 12px; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
-.chart-legend .lg { display: flex; align-items: center; gap: 6px; }
-.chart-legend .swatch { width: 10px; height: 10px; border-radius: 3px; }
+/* ---------- Section headers ---------- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.section-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -.01em; margin: 0; color: var(--text); }
+.more-dots { color: var(--muted); font-size: 18px; letter-spacing: 2px; text-decoration: none; line-height: 1; }
+.more-dots:hover { color: var(--primary); }
 
-/* Recent transactions on dashboard */
-.dash-tx { max-height: 420px; overflow-y: auto; }
+/* ---------- Accounts panel ---------- */
+.accounts-section { margin-bottom: 22px; }
+.accounts-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.accounts-panel-head {
+  background: var(--primary-dark);
+  color: #fff;
+  padding: 14px 18px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+  transition: background .15s;
+}
+.account-row:hover { background: var(--surface-2); }
+.account-main { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.account-name { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: .01em; }
+.account-number { color: var(--text-2); font-weight: 500; }
+.account-chevron { color: var(--muted); font-size: 18px; line-height: 1; }
+.account-figures { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.account-amount {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.account-avail { font-size: 12px; color: var(--muted); }
+.account-bar { width: 4px; height: 34px; border-radius: 2px; background: var(--border-strong); flex: none; }
+.account-empty { padding: 22px 18px; text-align: center; color: var(--text-2); }
+.account-empty p { margin: 0 0 12px; }
 
-/* Active card showcase */
+.link-external {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background .15s;
+}
+.link-external:hover { background: var(--surface-2); }
+.link-external .chev { color: var(--muted); font-size: 18px; line-height: 1; }
+
+/* ---------- Open an account ---------- */
+.open-account {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+  margin-bottom: 22px;
+}
+.open-account h2 { font-size: 17px; font-weight: 700; margin: 0 0 16px; color: var(--text); }
+.product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.product-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background .15s, transform .15s;
+}
+.product-tile:hover { background: var(--surface-2); transform: translateY(-1px); }
+.product-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.product-icon svg { width: 22px; height: 22px; }
+
+/* ---------- Recent activity ---------- */
+.activity-card { padding: 18px; }
+.activity-card .section-head { margin-bottom: 4px; }
+
+/* ---------- Side column cards ---------- */
 .card-showcase { padding: 20px; }
-.card-showcase .card-face { margin-bottom: 16px; }
+.card-showcase .card-face { margin-bottom: 16px; box-shadow: 0 18px 40px rgba(11, 42, 94, .2); }
 .card-showcase .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-/* ============================================================
-   Credit-card balance hero
-   ============================================================ */
-.cc-balance {
-  background: var(--surface) !important;
-  color: var(--text) !important; border: 1px solid var(--border) !important; overflow: hidden;
-  display: flex; flex-direction: column; gap: 18px;
-}
-.cc-balance .card-face { box-shadow: 0 18px 40px rgba(11, 42, 94, .22); }
-.cc-balance .bc-bottom { margin-top: auto; padding-top: 4px; }
-.cc-balance .bc-label { margin: 0; padding: 0; color: var(--muted) !important; opacity: 1; font-weight: 700; letter-spacing: .04em; display: flex; align-items: center; gap: 8px; }
-.cc-balance .bc-label svg { width: 15px; height: 15px; }
-.cc-balance .bc-amount { color: var(--text) !important; font-size: 30px; font-weight: 800; line-height: 1.1; overflow: hidden; }
-.cc-balance .bc-sub { opacity: .75; }
-
-/* Loan summary */
-.loan-summary .progress {
-  height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 10px 0 6px;
-}
-.loan-summary .progress > div { height: 100%; background: var(--accent); border-radius: 999px; }
-.loan-summary .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
-
-/* Mobile ordering (stacked) */
-@media (max-width: 640px) {
-  .balance-cards .primary-balance { order: -1; }
-  .dash-side-col { order: 2; }
-}
-
-@media (max-width: 420px) {
-  .cc-balance .bc-amount { font-size: 24px; }
-  .cc-balance { gap: 12px; }
-}
-
-/* ============================================================
-   Polish (visual-only refinements; no markup changes)
-   ============================================================ */
-
-/* balance cards */
-.balance-card { transition: transform .16s ease, box-shadow .16s ease; }
-.balance-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-.balance-card .bc-amount { letter-spacing: -.02em; }
-.balance-card .bc-label { font-weight: 700; }
-.balance-card.primary-balance .bc-label { opacity: .9; }
-
-/* chart area */
-.chart-box { height: 260px; }
-.chart-legend { gap: 22px; }
-.chart-legend .swatch { width: 12px; height: 12px; border-radius: 4px; }
-
-/* recent transactions panel */
-.dash-tx { max-height: 420px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
-.dash-tx::-webkit-scrollbar { width: 6px; }
-.dash-tx::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
-
-/* card showcase */
-.card-showcase .card-face { box-shadow: 0 18px 40px rgba(11, 42, 94, .2); }
 .card-showcase .card-actions .btn { flex: 1; justify-content: center; }
 
-/* section headers inside dashboard cards */
-.dash-main-col .card-title, .dash-side-col .card-title { letter-spacing: -.01em; }
+.loan-summary .progress {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 8px 0 6px;
+}
+.loan-summary .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--primary)); border-radius: 999px; }
+.loan-summary .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
 
-/* loan summary polish */
-.loan-summary .progress > div { background: linear-gradient(90deg, var(--accent), var(--primary)); }
-
+/* ---------- Responsive ---------- */
 @media (max-width: 640px) {
-  .chart-box { height: 210px; }
-  .balance-card .bc-amount { font-size: 22px; }
+  .quick-pills { gap: 8px; }
+  .quick-pill { padding: 9px 14px; font-size: 13px; }
+  .quick-pill--icon { width: 40px; height: 40px; }
+  .account-amount { font-size: 21px; }
+  .account-name { font-size: 13px; }
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-greeting { font-size: 27px; }
+}
+@media (max-width: 380px) {
+  .account-bar { display: none; }
+  .snapshot-icon { width: 40px; height: 40px; }
 }

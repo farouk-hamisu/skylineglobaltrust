@@ -1,9 +1,9 @@
-// NationalRegionB — Admin authentication & API helpers
+// MeridianTrustRegion — Admin authentication & API helpers
 // Admin sessions use a server-issued token stored in localStorage.
 // All data access goes through SECURITY DEFINER RPCs that validate the token.
 
 const AdminAuth = {
-  token: localStorage.getItem('nb_admin_token') || null,
+  token: localStorage.getItem('mtr_admin_token') || null,
   admin: null,
 
   async login(email, password) {
@@ -11,7 +11,7 @@ const AdminAuth = {
     if (error) throw new Error((error.message || '').split('\n')[0].trim());
     this.token = data.token;
     this.admin = data.admin;
-    localStorage.setItem('nb_admin_token', this.token);
+    localStorage.setItem('mtr_admin_token', this.token);
     return data;
   },
 
@@ -33,7 +33,7 @@ const AdminAuth = {
     }
     this.token = null;
     this.admin = null;
-    localStorage.removeItem('nb_admin_token');
+    localStorage.removeItem('mtr_admin_token');
     window.location.href = 'login.html';
   },
 
@@ -102,7 +102,7 @@ function renderAdminShell(title) {
   shell.className = 'app-shell';
   shell.innerHTML =
     '<aside class="sidebar admin-sidebar" id="admin-sidebar">' +
-      '<div class="brand"><img src="../assets/logos/logo.svg" alt="NationalRegionB"><span class="brand-text">NationalRegion<span>B</span></span></div>' +
+      '<div class="brand"><img src="../assets/logos/logo.svg" alt="MeridianTrustRegion"><span class="brand-text">MeridianTrust<span>Region</span></span></div>' +
       '<div class="side-nav" style="padding:10px 12px"><div class="nav-label" style="color:#8295b8">Admin Portal</div>' +
         items +
         '<div class="nav-label">Account</div>' +

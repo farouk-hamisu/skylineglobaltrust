@@ -1,4 +1,4 @@
-// NationalRegionB — Admin accounts module
+// MeridianTrustRegion — Admin accounts module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

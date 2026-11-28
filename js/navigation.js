@@ -1,16 +1,27 @@
-// NationalRegionB — App shell: sidebar, header, notifications, active states, mobile nav.
+// MeridianTrustRegion — App shell: sidebar, header, notifications, active states, mobile nav.
 
-const NAV_ITEMS = [
-  { label: 'Dashboard', icon: 'dashboard', href: 'dashboard.html' },
-  { label: 'Transactions', icon: 'transactions', href: 'transactions.html' },
-  { label: 'Cards', icon: 'cards', href: 'cards.html' },
-  { label: 'Transfer', icon: 'arrowUp', href: 'withdraw.html' },
-  { label: 'Crypto Withdrawal', icon: 'globe', href: 'crypto-withdrawal.html' },
-  { label: 'OTP Purchase', icon: 'key', href: 'otp-purchase.html' },
-  { label: 'Deposits', icon: 'deposits', href: 'deposits.html' },
-  { label: 'Currency Swap', icon: 'swap', href: 'currency-swap.html' },
-  { label: 'Loans', icon: 'loans', href: 'loans.html' }
+const NAV_GROUPS = [
+  {
+    label: 'Banking',
+    items: [
+      { label: 'Dashboard', icon: 'dashboard', href: 'dashboard.html' },
+      { label: 'Transactions', icon: 'transactions', href: 'transactions.html' },
+      { label: 'Transfers', icon: 'arrowUp', href: 'withdraw.html' },
+      { label: 'Deposits', icon: 'deposits', href: 'deposits.html' },
+      { label: 'Cards', icon: 'cards', href: 'cards.html' }
+    ]
+  },
+  {
+    label: 'Products',
+    items: [
+      { label: 'Currency Swap', icon: 'swap', href: 'currency-swap.html' },
+      { label: 'Loans', icon: 'loans', href: 'loans.html' },
+      { label: 'Crypto Withdrawal', icon: 'globe', href: 'crypto-withdrawal.html' }
+    ]
+  }
 ];
+
+const NAV_ITEMS = NAV_GROUPS.reduce(function (all, group) { return all.concat(group.items); }, []);
 
 const AppShell = {
   profile: null,
@@ -26,11 +37,11 @@ const AppShell = {
 
   bottomNavItems() {
     return [
-      { label: 'Dashboard', icon: 'dashboard', href: 'dashboard.html' },
-      { label: 'Transactions', icon: 'transactions', href: 'transactions.html' },
-      { label: 'Cards', icon: 'cards', href: 'cards.html' },
+      { label: 'Home', icon: 'dashboard', href: 'dashboard.html' },
+      { label: 'Activity', icon: 'transactions', href: 'transactions.html' },
       { label: 'Transfer', icon: 'arrowUp', href: 'withdraw.html' },
-      { label: 'Loans', icon: 'loans', href: 'loans.html' }
+      { label: 'Cards', icon: 'cards', href: 'cards.html' },
+      { label: 'Profile', icon: 'profile', href: 'profile.html' }
     ];
   },
 
@@ -81,34 +92,8 @@ const AppShell = {
     shell.className = 'app-shell';
     shell.innerHTML = this.sidebarHTML() + '<div class="app-main">' + this.headerHTML() + '<div class="app-content" id="app-content"></div></div><div class="sidebar-backdrop" id="sidebar-backdrop"></div>' + this.bottomNavHTML();
 
-    // Smartsupp's live-chat widget lives in <body>. Wiping the body would
-    // destroy its DOM, and the loader's SMARTSUPP_LOADED guard prevents a
-    // plain re-run — so detach its nodes first and re-attach after the shell.
-    const ssKeep = [];
-    const ssSel = 'script[src*="smartsuppchat"], #smartsupp-widget-container, #widgetButtonFrame, #widgetMessengerFrame';
-    Array.prototype.forEach.call(document.body.children, function (el) {
-      if (el.matches && (el.matches(ssSel) || el.querySelector(ssSel))) ssKeep.push(el);
-    });
-    const ssFrag = document.createDocumentFragment();
-    ssKeep.forEach(function (el) { ssFrag.appendChild(el); });
-
     document.body.innerHTML = '';
     document.body.appendChild(shell);
-    while (ssFrag.firstChild) document.body.appendChild(ssFrag.firstChild);
-
-    // If the widget still hasn't materialised (loader was mid-flight during
-    // the wipe), restart it — lifting the loader guard when it ran but its
-    // nodes were destroyed.
-    window.setTimeout(function () {
-      if (document.getElementById('widgetButtonFrame')) return;
-      try {
-        if (window.SMARTSUPP_LOADED) window.SMARTSUPP_LOADED = false;
-        const s = document.createElement('script');
-        s.src = 'https://www.smartsuppchat.com/loader.js?';
-        s.async = true;
-        document.body.appendChild(s);
-      } catch (e) { /* chat is optional — email/phone remain in the UI */ }
-    }, 6000);
     PageLoader.show();
 
     // move page content into app-content
@@ -128,19 +113,25 @@ const AppShell = {
   },
 
   sidebarHTML() {
-    const items = NAV_ITEMS.map(function (it) {
-      const active = window.location.pathname.split('/').pop() === it.href ? 'active' : '';
-      return '<a href="' + it.href + '" class="' + active + '">' + icon(it.icon) + '<span>' + it.label + '</span></a>';
+    const current = window.location.pathname.split('/').pop();
+    const groups = NAV_GROUPS.map(function (group) {
+      const items = group.items.map(function (it) {
+        const active = current === it.href ? 'active' : '';
+        return '<a href="' + it.href + '" class="' + active + '">' + icon(it.icon) + '<span>' + it.label + '</span></a>';
+      }).join('');
+      return '<div class="nav-label">' + group.label + '</div>' + items;
     }).join('');
+
     return '<aside class="sidebar" id="sidebar">' +
-      '<div class="brand"><img src="' + window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'assets/logos/logo.svg" alt="NationalRegionB"><span class="brand-text">NationalRegion<span>B</span></span></div>' +
-      '<nav class="side-nav">' + items +
+      '<div class="brand"><img src="assets/logos/logo.svg" alt="MeridianTrustRegion"><span class="brand-text">MeridianTrust<span>Region</span></span></div>' +
+      '<nav class="side-nav">' + groups +
       '<div class="nav-label">Account</div>' +
-      '<a href="profile.html"><span class="icon">' + ICONS.profile + '</span><span>Profile</span></a>' +
-      '<a href="settings.html"><span class="icon">' + ICONS.settings + '</span><span>Settings</span></a>' +
+      '<a href="profile.html" class="' + (current === 'profile.html' ? 'active' : '') + '"><span class="icon">' + ICONS.profile + '</span><span>Profile</span></a>' +
+      '<a href="settings.html" class="' + (current === 'settings.html' ? 'active' : '') + '"><span class="icon">' + ICONS.settings + '</span><span>Settings</span></a>' +
+      '<a href="notifications.html" class="' + (current === 'notifications.html' ? 'active' : '') + '"><span class="icon">' + ICONS.bell + '</span><span>Notifications</span></a>' +
       '<a href="#" id="nav-logout"><span class="icon">' + ICONS.logout + '</span><span>Log Out</span></a>' +
       '</nav>' +
-      '<div class="sidebar-foot">NationalRegionB<br>&copy; ' + new Date().getFullYear() + ' All rights reserved.</div>' +
+      '<div class="sidebar-foot">MeridianTrustRegion<br>&copy; ' + new Date().getFullYear() + ' All rights reserved.</div>' +
       '</aside>';
   },
 

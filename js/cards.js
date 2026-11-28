@@ -1,4 +1,4 @@
-// NationalRegionB — Cards module
+// MeridianTrustRegion — Cards module
 (async function () {
   await AppShell.init({ title: 'Cards' });
   const user = Auth.user;

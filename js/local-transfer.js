@@ -1,36 +1,9 @@
-// NationalRegionB — Local transfer module
+// MeridianTrustRegion — Local transfer module
 (async function () {
   await AppShell.init({ title: 'Local Transfer' });
   const user = Auth.user;
 
-  const state = { step: 1, accounts: [], balances: {}, beneficiaries: [], recipient: null, otpRequired: false };
-
-  function otpErrorText(res) {
-    const left = res && res.attempts_left;
-    switch (res && res.reason) {
-      case 'invalid': return 'Incorrect verification code.' + (left != null ? ' ' + left + ' attempt' + (left === 1 ? '' : 's') + ' remaining.' : '');
-      case 'expired': return 'This verification code has expired. Please purchase a new OTP code.';
-      case 'used': return 'This verification code has already been used.';
-      case 'locked': return 'Too many incorrect attempts — your code has been invalidated. Please purchase a new OTP code.';
-      case 'failed': return 'This verification code is no longer active. Please contact support.';
-      case 'none': return 'No valid verification code found. Please purchase an OTP code first.';
-      default: return 'The verification code could not be verified.';
-    }
-  }
-
-  function toggleOtpField() {
-    document.getElementById('lt-otp-wrap').classList.toggle('hide', !state.otpRequired);
-  }
-
-  async function loadOtpSetting() {
-    try {
-      const cfg = await UI.rpc('customer_get_withdrawal_config', { p_user_id: user.id });
-      state.otpRequired = !!(cfg && cfg.otp_required);
-    } catch (e) {
-      state.otpRequired = false;
-    }
-    toggleOtpField();
-  }
+  const state = { step: 1, accounts: [], balances: {}, beneficiaries: [], recipient: null };
 
   function showStep(n) {
     state.step = n;
@@ -110,11 +83,11 @@
     const benId = document.getElementById('beneficiary-select').value;
     if (benId) {
       const b = state.beneficiaries.find(function (x) { return x.id === benId; });
-      state.recipient = { name: b.name, account: b.account_number, bank: b.bank_name || 'NationalRegionB', currency: b.currency || 'USD' };
+      state.recipient = { name: b.name, account: b.account_number, bank: b.bank_name || 'MeridianTrustRegion', currency: b.currency || 'USD' };
     } else {
       const name = document.getElementById('r-name').value.trim();
       const account = document.getElementById('r-account').value.trim();
-      const bank = document.getElementById('r-bank').value.trim() || 'NationalRegionB';
+      const bank = document.getElementById('r-bank').value.trim() || 'MeridianTrustRegion';
       const currency = document.getElementById('r-currency').value;
       if (!name || !account) { err.textContent = 'Enter the recipient name and account number.'; return; }
       if (!/^\d+$/.test(account) || account.length < 6) { err.textContent = 'Enter a valid account number.'; return; }
@@ -133,7 +106,7 @@
   document.getElementById('btn-save-benef').addEventListener('click', async function () {
     const name = document.getElementById('r-name').value.trim();
     const account = document.getElementById('r-account').value.trim();
-    const bank = document.getElementById('r-bank').value.trim() || 'NationalRegionB';
+    const bank = document.getElementById('r-bank').value.trim() || 'MeridianTrustRegion';
     if (!name || !account) { UI.toast('Enter name and account number.', 'warning'); return; }
     const { error } = await SB.from('beneficiaries').insert({
       user_id: user.id, name: name, account_number: account, bank_name: bank,
@@ -181,15 +154,6 @@
     const acc = state.accounts.find(function (a) { return a.id === fromId; });
     const desc = document.getElementById('t-desc').value.trim();
 
-    let otpCode = null;
-    if (state.otpRequired) {
-      otpCode = (document.getElementById('lt-otp').value || '').trim().toUpperCase();
-      if (!/^[A-Z0-9]{8}$/.test(otpCode)) {
-        err.textContent = 'Enter the full 8-character verification code.';
-        return;
-      }
-    }
-
     // try to resolve internal recipient
     let internalRecipient = null;
     const lookup = await SB.from('accounts').select('user_id').eq('account_number', state.recipient.account);
@@ -212,20 +176,8 @@
         p_currency: acc.currency,
         p_description: desc || null,
         p_internal_recipient: internalRecipient || null,
-        p_pin: pin,
-        p_otp_code: otpCode
+        p_pin: pin
       });
-      if (transfer && transfer.result === 'INVALID') {
-        btn.disabled = false;
-        btn.textContent = 'Confirm & Send';
-        state.otpRequired = true;
-        toggleOtpField();
-        err.textContent = otpErrorText(transfer);
-        const otpInput = document.getElementById('lt-otp');
-        otpInput.value = '';
-        otpInput.focus();
-        return;
-      }
       document.getElementById('done-ref').textContent = transfer.reference;
       document.getElementById('done-amount').textContent = UI.money(amount, acc.currency);
       document.getElementById('done-name').textContent = state.recipient.name;
@@ -235,13 +187,7 @@
       btn.disabled = false;
       btn.textContent = 'Confirm & Send';
       if (e && e.message !== 'CANCELLED') {
-        if ((e.message || '').split('\n')[0].trim() === 'OTP_REQUIRED') {
-          state.otpRequired = true;
-          toggleOtpField();
-          err.textContent = 'A one-time verification code is required for this transfer. Please purchase an OTP code and enter it above.';
-        } else {
-          err.textContent = UI.apiErrorMessage(e);
-        }
+        err.textContent = UI.apiErrorMessage(e);
       }
     }
   });
@@ -252,6 +198,5 @@
   });
 
   await load();
-  await loadOtpSetting();
   PageLoader.hide();
 })();

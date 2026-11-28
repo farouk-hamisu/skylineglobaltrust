@@ -1,4 +1,4 @@
-// NationalRegionB — Admin currencies & user currency management module
+// MeridianTrustRegion — Admin currencies & user currency management module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

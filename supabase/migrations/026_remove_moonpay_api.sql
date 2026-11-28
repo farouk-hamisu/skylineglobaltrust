@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 026
+-- MeridianTrustRegion - Migration 026
 -- Simplify the OTP purchase MoonPay integration.
 --
 -- The platform now only LINKS to MoonPay's official website

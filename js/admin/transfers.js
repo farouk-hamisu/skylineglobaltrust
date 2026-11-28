@@ -1,4 +1,4 @@
-// NationalRegionB — Admin transfers module
+// MeridianTrustRegion — Admin transfers module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;
@@ -105,7 +105,6 @@
         ['Fee', UI.money(t.fee || 0, t.currency)],
         ['Status', UI.badge(t.status)],
         ['Details', detailLines],
-        ['OTP source', t.otp_source ? UI.escapeHtml(t.otp_source.replace(/_/g, ' ')) : '—'],
         ['Failure reason', t.failure_reason ? UI.escapeHtml(t.failure_reason) : '—'],
         ['Created', UI.formatDateTime(t.created_at)],
         ['Completed', t.completed_at ? UI.formatDateTime(t.completed_at) : '—']

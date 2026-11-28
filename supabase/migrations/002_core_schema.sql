@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 002
+-- MeridianTrustRegion - Migration 002
 -- Core database schema
 
 -- ---------------------------------------------------------------------------

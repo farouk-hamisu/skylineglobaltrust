@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 008
+-- MeridianTrustRegion - Migration 008
 -- Additional customer-facing financial functions
 
 -- ---------------------------------------------------------------------------

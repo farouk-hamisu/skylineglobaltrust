@@ -1,4 +1,4 @@
--- NationalRegionB - Migration 021
+-- MeridianTrustRegion - Migration 021
 -- Per-user display currency.
 --
 -- profiles.display_currency is the currency the platform shows this user's
