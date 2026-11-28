@@ -1,0 +1,14 @@
+User-agent: *
+Allow: /
+
+# Keep crawlers out of authenticated app areas and the admin portal.
+Disallow: /admin/
+Disallow: /dashboard.html
+Disallow: /accounts.html
+Disallow: /transactions.html
+Disallow: /withdraw.html
+Disallow: /deposits.html
+Disallow: /settings.html
+Disallow: /profile.html
+
+Sitemap: https://meridiantrustregion.com/sitemap.xml
