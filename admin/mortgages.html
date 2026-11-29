@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mortgages — MeridianTrustRegion Admin</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/logos/favicon.svg">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/tables.css">
+  <link rel="stylesheet" href="../css/forms.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <link rel="stylesheet" href="../css/responsive.css">
+</head>
+<body>
+<div class="page-loader" id="page-loader" role="status" aria-label="Loading">
+    <div class="pl-inner">
+      <div class="pl-orbit">
+        <span class="pl-ring"></span>
+        <span class="pl-ring pl-ring--2"></span>
+        <span class="pl-ring pl-ring--3"></span>
+        <span class="pl-core"></span>
+      </div>
+    </div>
+  </div>
+  <div id="page-root">
+    <div class="card">
+      <div class="card-header"><div><h3 class="card-title">Mortgage applications</h3><div class="card-subtitle">Review, approve, disburse and complete mortgages</div></div>
+        <button class="btn btn-outline btn-sm" id="btn-refresh">Refresh</button></div>
+      <div class="filter-bar">
+        <div class="grow"><input type="search" class="input" id="f-search" placeholder="Search reference, customer, property..."></div>
+        <select class="select" id="f-status">
+          <option value="">All statuses</option>
+          <option value="pending">Pending</option>
+          <option value="under_review">Under review</option>
+          <option value="approved">Approved</option>
+          <option value="active">Active</option>
+          <option value="completed">Completed</option>
+          <option value="rejected">Rejected</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </div>
+      <div class="table-wrap"><div id="mortgages-table"><div class="loading-block"><div class="spinner"></div><span>Loading mortgages...</span></div></div></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.1/dist/umd/supabase.js" integrity="sha384-L+IlvYRlq83Yqv9kTm92qOc1xXxFuPatpFkRtF+Ov87zhKKV6gcx9GvTURw6uviE" crossorigin="anonymous"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/icons.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/supabase.js"></script>
+  <script src="../js/admin/auth.js"></script>
+  <script src="../js/admin/mortgages.js"></script>
+</body>
+</html>

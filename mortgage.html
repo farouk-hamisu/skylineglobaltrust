@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mortgage — MeridianTrustRegion</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/features.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="page-loader" id="page-loader" role="status" aria-label="Loading">
+    <div class="pl-inner">
+      <div class="pl-orbit">
+        <span class="pl-ring"></span>
+        <span class="pl-ring pl-ring--2"></span>
+        <span class="pl-ring pl-ring--3"></span>
+        <span class="pl-core"></span>
+      </div>
+    </div>
+  </div>
+  <div id="page-root">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title mb-2">Apply for a mortgage</h3>
+        <div class="field"><label>Property address</label><input type="text" class="input" id="mg-address" placeholder="Street, city, country"></div>
+        <div class="form-grid">
+          <div class="field"><label>Property value</label>
+            <div class="amount-field"><input type="number" class="input" id="mg-value" min="1" step="0.01" placeholder="0.00"><span class="currency-tag" id="mg-currency-tag">$</span></div>
+          </div>
+          <div class="field"><label>Currency</label><select class="select" id="mg-currency"></select></div>
+          <div class="field"><label>Loan amount</label>
+            <div class="amount-field"><input type="number" class="input" id="mg-loan" min="1" step="0.01" placeholder="0.00"><span class="currency-tag" id="mg-currency-tag-2">$</span></div>
+          </div>
+          <div class="field"><label>Down payment</label>
+            <div class="amount-field"><input type="number" class="input" id="mg-down" min="0" step="0.01" placeholder="0.00"><span class="currency-tag" id="mg-currency-tag-3">$</span></div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="field"><label>Term</label>
+            <select class="select" id="mg-term">
+              <option value="180">15 years</option>
+              <option value="240">20 years</option>
+              <option value="360" selected>30 years</option>
+            </select>
+          </div>
+          <div class="field"><label>Purpose <span class="text-muted">(optional)</span></label><input type="text" class="input" id="mg-purpose" placeholder="e.g. Primary residence"></div>
+        </div>
+        <div class="summary-strip" id="mg-preview" style="margin-bottom:16px"></div>
+        <div class="form-error" id="mg-error"></div>
+        <button class="btn btn-primary btn-block" id="mg-apply">Submit Application</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h3 class="card-title">Mortgage overview</h3><div class="card-subtitle">Your active mortgage at a glance</div></div></div>
+        <div class="summary-strip" id="mg-summary">
+          <div><div class="k">Outstanding</div><div class="v" id="mg-outstanding">—</div></div>
+          <div><div class="k">Monthly payment</div><div class="v" id="mg-monthly">—</div></div>
+          <div><div class="k">Applications</div><div class="v" id="mg-count">—</div></div>
+        </div>
+        <div class="form-note" style="margin-top:18px">Applications are reviewed by our mortgage team. Once approved and activated, the loan is disbursed to your matching-currency account and you can make payments here.</div>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><div><h3 class="card-title">Your mortgage applications</h3><div class="card-subtitle">Status, balance and payments</div></div></div>
+      <div id="mg-list"><div class="loading-block"><div class="spinner"></div><span>Loading mortgages...</span></div></div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><div><h3 class="card-title">Payment history</h3><div class="card-subtitle">Every mortgage payment you have made</div></div></div>
+      <div class="table-wrap"><div id="mg-history"><div class="loading-block"><div class="spinner"></div><span>Loading payments...</span></div></div></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.1/dist/umd/supabase.js" integrity="sha384-L+IlvYRlq83Yqv9kTm92qOc1xXxFuPatpFkRtF+Ov87zhKKV6gcx9GvTURw6uviE" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/mortgage.js"></script>
+</body>
+</html>

@@ -8,12 +8,18 @@ const NAV_GROUPS = [
       { label: 'Transactions', icon: 'transactions', href: 'transactions.html' },
       { label: 'Transfers', icon: 'arrowUp', href: 'withdraw.html' },
       { label: 'Deposits', icon: 'deposits', href: 'deposits.html' },
+      { label: 'Deposit Checks', icon: 'file', href: 'deposit-checks.html' },
+      { label: 'Pay Bills', icon: 'list', href: 'pay-bills.html' },
       { label: 'Cards', icon: 'cards', href: 'cards.html' }
     ]
   },
   {
     label: 'Products',
     items: [
+      { label: 'Snapshot', icon: 'trendingUp', href: 'snapshots.html' },
+      { label: 'Savings', icon: 'wallet', href: 'savings.html' },
+      { label: 'CDs', icon: 'percent', href: 'cds.html' },
+      { label: 'Mortgage', icon: 'building', href: 'mortgage.html' },
       { label: 'Currency Swap', icon: 'swap', href: 'currency-swap.html' },
       { label: 'Loans', icon: 'loans', href: 'loans.html' },
       { label: 'Crypto Withdrawal', icon: 'globe', href: 'crypto-withdrawal.html' }

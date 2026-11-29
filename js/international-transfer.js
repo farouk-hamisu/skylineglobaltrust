@@ -145,17 +145,16 @@
     const purpose = document.getElementById('t-purpose').value.trim();
     const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9));
     try {
-      const pin = await UI.promptPin({
-        title: 'Confirm International Transfer',
-        message: 'Enter your 4-digit security PIN to authorize this transfer of ' + UI.money(amount, acc.currency) + ' to ' + state.beneficiary.name + ' (' + state.beneficiary.country + ').'
-      });
       btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      await UI.transferFlow({
+      btn.textContent = 'Processing...';
+      const result = await TxnSecurity.run({
         title: 'International Transfer',
         subtitle: state.beneficiary.name + ' · ' + UI.money(amount, acc.currency),
         transferType: 'international_transfer',
-        submit: function () {
+        pinTitle: 'Confirm International Transfer',
+        pinMessage: 'Enter your 4-digit security PIN to authorize this transfer of ' + UI.money(amount, acc.currency) + ' to ' + state.beneficiary.name + ' (' + state.beneficiary.country + ').',
+        meta: { amount: amount, currency: acc.currency },
+        submit: function (pin) {
           return UI.rpc('create_international_transfer', {
             p_user_id: user.id,
             p_from_account_id: fromId,
@@ -172,12 +171,14 @@
           });
         }
       });
-      btn.disabled = false;
-      btn.textContent = 'Confirm & Submit';
+      if (result && result.status === 'cancelled') {
+        UI.toast('Transfer cancelled. The held funds were returned to your account.', 'info');
+      }
     } catch (e) {
+      if (e && e.message !== 'CANCELLED') UI.toast(UI.apiErrorMessage(e), 'error');
+    } finally {
       btn.disabled = false;
       btn.textContent = 'Confirm & Submit';
-      if (e && e.message !== 'CANCELLED') UI.toast(UI.apiErrorMessage(e), 'error');
     }
   });
 

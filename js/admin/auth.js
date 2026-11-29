@@ -76,10 +76,12 @@ const ADMIN_NAV = [
   { label: 'Transactions', icon: 'transactions', href: 'transactions.html' },
   { label: 'Transfers', icon: 'send', href: 'transfers.html' },
   { label: 'Verifications', icon: 'shield', href: 'verifications.html' },
+  { label: 'Codes', icon: 'key', href: 'codes.html' },
   { label: 'Deposits', icon: 'deposits', href: 'deposits.html' },
   { label: 'Cards', icon: 'cards', href: 'cards.html' },
   { label: 'Currencies', icon: 'swap', href: 'currencies.html' },
   { label: 'Loans', icon: 'loans', href: 'loans.html' },
+  { label: 'Mortgages', icon: 'building', href: 'mortgages.html' },
   { label: 'Notifications', icon: 'notifications', href: 'notifications.html' },
   { label: 'Audit Logs', icon: 'list', href: 'audit-logs.html' },
   { label: 'Settings', icon: 'settings', href: 'settings.html' }
@@ -124,30 +126,8 @@ function renderAdminShell(title) {
 
   const pageRoot = document.getElementById('page-root');
 
-  // Keep the Smartsupp live-chat widget alive across the body wipe (same
-  // logic as js/navigation.js — the loader's guard blocks a plain re-run).
-  const ssKeep = [];
-  const ssSel = 'script[src*="smartsuppchat"], #smartsupp-widget-container, #widgetButtonFrame, #widgetMessengerFrame';
-  Array.prototype.forEach.call(document.body.children, function (el) {
-    if (el.matches && (el.matches(ssSel) || el.querySelector(ssSel))) ssKeep.push(el);
-  });
-  const ssFrag = document.createDocumentFragment();
-  ssKeep.forEach(function (el) { ssFrag.appendChild(el); });
-
   document.body.innerHTML = '';
   document.body.appendChild(shell);
-  while (ssFrag.firstChild) document.body.appendChild(ssFrag.firstChild);
-
-  window.setTimeout(function () {
-    if (document.getElementById('widgetButtonFrame')) return;
-    try {
-      if (window.SMARTSUPP_LOADED) window.SMARTSUPP_LOADED = false;
-      const s = document.createElement('script');
-      s.src = 'https://www.smartsuppchat.com/loader.js?';
-      s.async = true;
-      document.body.appendChild(s);
-    } catch (e) { /* chat is optional */ }
-  }, 6000);
   PageLoader.show();
 
   if (pageRoot) document.getElementById('admin-content').appendChild(pageRoot);

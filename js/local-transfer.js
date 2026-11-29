@@ -153,6 +153,7 @@
     const amount = Number(document.getElementById('t-amount').value);
     const acc = state.accounts.find(function (a) { return a.id === fromId; });
     const desc = document.getElementById('t-desc').value.trim();
+    const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9));
 
     // try to resolve internal recipient
     let internalRecipient = null;
@@ -160,35 +161,48 @@
     if (!lookup.error && lookup.data && lookup.data.length) internalRecipient = lookup.data[0].user_id;
 
     try {
-      const pin = await UI.promptPin({
-        title: 'Confirm Transfer',
-        message: 'Enter your 4-digit security PIN to authorize this transfer of ' + UI.money(amount, acc.currency) + ' to ' + state.recipient.name + '.'
-      });
       btn.disabled = true;
       btn.textContent = 'Processing...';
-      const transfer = await UI.rpc('create_local_transfer', {
-        p_user_id: user.id,
-        p_from_account_id: fromId,
-        p_recipient_name: state.recipient.name,
-        p_recipient_account_number: state.recipient.account,
-        p_recipient_bank: state.recipient.bank,
-        p_amount: amount,
-        p_currency: acc.currency,
-        p_description: desc || null,
-        p_internal_recipient: internalRecipient || null,
-        p_pin: pin
+      const result = await TxnSecurity.run({
+        title: 'Local Transfer',
+        subtitle: state.recipient.name + ' · ' + UI.money(amount, acc.currency),
+        transferType: 'local_transfer',
+        pinTitle: 'Confirm Transfer',
+        pinMessage: 'Enter your 4-digit security PIN to authorize this transfer of ' + UI.money(amount, acc.currency) + ' to ' + state.recipient.name + '.',
+        meta: { amount: amount, currency: acc.currency },
+        submit: function (pin) {
+          return UI.rpc('create_local_transfer', {
+            p_user_id: user.id,
+            p_from_account_id: fromId,
+            p_recipient_name: state.recipient.name,
+            p_recipient_account_number: state.recipient.account,
+            p_recipient_bank: state.recipient.bank,
+            p_amount: amount,
+            p_currency: acc.currency,
+            p_description: desc || null,
+            p_internal_recipient: internalRecipient || null,
+            p_pin: pin,
+            p_request_id: requestId
+          });
+        },
+        onDone: function (res) {
+          document.getElementById('done-ref').textContent = res.reference || '';
+          document.getElementById('done-amount').textContent = UI.money(amount, acc.currency);
+          document.getElementById('done-name').textContent = state.recipient.name;
+          showStep(4);
+          UI.toast('Transfer completed successfully.', 'success');
+        }
       });
-      document.getElementById('done-ref').textContent = transfer.reference;
-      document.getElementById('done-amount').textContent = UI.money(amount, acc.currency);
-      document.getElementById('done-name').textContent = state.recipient.name;
-      showStep(4);
-      UI.toast('Transfer completed successfully.', 'success');
+      if (result && result.status === 'cancelled') {
+        UI.toast('Transfer cancelled. The held funds were returned to your account.', 'info');
+      }
     } catch (e) {
-      btn.disabled = false;
-      btn.textContent = 'Confirm & Send';
       if (e && e.message !== 'CANCELLED') {
         err.textContent = UI.apiErrorMessage(e);
       }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Confirm & Send';
     }
   });
 

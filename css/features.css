@@ -1,0 +1,67 @@
+/* MeridianTrustRegion — shared styles for the dashboard feature pages */
+
+/* Snapshot analytics */
+.snap-hero {
+  background: linear-gradient(135deg, var(--primary) 0%, #1e5bb8 100%);
+  color: #fff; border-radius: var(--radius); padding: 26px 24px;
+  box-shadow: 0 16px 40px rgba(18, 58, 126, .22);
+}
+.snap-hero .snap-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.snap-hero .snap-total { font-size: 38px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; }
+.snap-hero .snap-caption { font-size: 13px; opacity: .8; }
+.snap-hero .snap-hero-row { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 18px; }
+.snap-hero .snap-hero-item .k { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.snap-hero .snap-hero-item .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+.snap-bars { display: flex; align-items: flex-end; gap: 14px; height: 180px; padding: 10px 4px 0; }
+.snap-bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; justify-content: flex-end; }
+.snap-bar-pair { display: flex; align-items: flex-end; gap: 4px; height: 100%; width: 100%; justify-content: center; }
+.snap-bar { width: 14px; min-height: 2px; border-radius: 4px 4px 0 0; transition: height .4s ease; }
+.snap-bar.income { background: var(--success); }
+.snap-bar.spend { background: var(--danger); }
+.snap-bar-label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.snap-legend { display: flex; gap: 16px; font-size: 12px; color: var(--muted); margin-top: 12px; }
+.snap-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.snap-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.snap-dot.income { background: var(--success); }
+.snap-dot.spend { background: var(--danger); }
+
+.snap-cat { display: flex; flex-direction: column; gap: 12px; }
+.snap-cat-row { display: grid; grid-template-columns: 120px 1fr 90px; gap: 12px; align-items: center; font-size: 13px; }
+.snap-cat-track { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.snap-cat-track > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--primary)); }
+.snap-cat-amount { text-align: right; font-weight: 600; }
+
+/* Savings goals */
+.goal-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: var(--surface); }
+.goal-card + .goal-card { margin-top: 14px; }
+.goal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.goal-name { font-weight: 700; font-size: 15px; }
+.goal-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.goal-amounts { font-size: 13px; color: var(--text-2); margin: 12px 0 6px; display: flex; justify-content: space-between; }
+.goal-track { height: 9px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.goal-track > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--primary)); transition: width .4s ease; }
+.goal-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+/* Product / plan tiles */
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.plan-tile {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 16px;
+  background: var(--surface); cursor: pointer; text-align: left; transition: border-color .15s, background .15s, transform .15s;
+}
+.plan-tile:hover { border-color: var(--accent); transform: translateY(-1px); }
+.plan-tile.is-selected { border-color: var(--primary); background: var(--accent-soft); box-shadow: 0 0 0 2px rgba(30, 91, 184, .12); }
+.plan-tile .plan-term { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.plan-tile .plan-rate { font-size: 22px; font-weight: 800; color: var(--primary); margin-top: 4px; }
+.plan-tile .plan-meta { font-size: 12px; color: var(--text-2); margin-top: 4px; }
+
+.summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
+.summary-strip .k { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.summary-strip .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+
+@media (max-width: 640px) {
+  .snap-cat-row { grid-template-columns: 90px 1fr 74px; }
+  .snap-hero .snap-total { font-size: 30px; }
+  .snap-bars { gap: 8px; height: 150px; }
+  .snap-bar { width: 9px; }
+}

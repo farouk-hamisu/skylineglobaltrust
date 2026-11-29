@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificates of Deposit — MeridianTrustRegion</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/features.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="page-loader" id="page-loader" role="status" aria-label="Loading">
+    <div class="pl-inner">
+      <div class="pl-orbit">
+        <span class="pl-ring"></span>
+        <span class="pl-ring pl-ring--2"></span>
+        <span class="pl-ring pl-ring--3"></span>
+        <span class="pl-core"></span>
+      </div>
+    </div>
+  </div>
+  <div id="page-root">
+    <div class="grid-2">
+      <div class="card">
+        <h3 class="card-title mb-2">Open a certificate of deposit</h3>
+        <div class="field"><label>Fund from account</label><select class="select" id="cd-account"></select>
+          <div class="hint" id="cd-balance">Available balance: —</div>
+        </div>
+        <div class="field"><label>Principal</label>
+          <div class="amount-field"><input type="number" class="input" id="cd-principal" min="100" step="0.01" placeholder="0.00"><span class="currency-tag" id="cd-currency-tag">$</span></div>
+          <div class="hint">Minimum 100. Funds are locked until redemption.</div>
+        </div>
+        <div class="field"><label>Term</label>
+          <div class="plan-grid" id="cd-terms"></div>
+        </div>
+        <div class="summary-strip" id="cd-preview" style="margin-bottom:16px"></div>
+        <div class="form-error" id="cd-error"></div>
+        <button class="btn btn-primary btn-block" id="cd-open">Open CD</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h3 class="card-title">Why open a CD?</h3><div class="card-subtitle">Lock in a fixed rate for a set term</div></div></div>
+        <div class="tx-list">
+          <div class="tx-item"><div class="tx-icon">%</div><div class="tx-info"><div class="tx-title">Fixed APY</div><div class="tx-sub">Your rate is locked for the full term.</div></div></div>
+          <div class="tx-item"><div class="tx-icon">$</div><div class="tx-info"><div class="tx-title">Predictable returns</div><div class="tx-sub">See the estimated interest before you open.</div></div></div>
+          <div class="tx-item"><div class="tx-icon">↺</div><div class="tx-info"><div class="tx-title">Redeem when you need</div><div class="tx-sub">Redeem at maturity for full interest, or earlier with a reduced rate.</div></div></div>
+        </div>
+        <div class="form-note" style="margin-top:14px">Early redemption pays 50% of the interest accrued to date.</div>
+      </div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><div><h3 class="card-title">Your certificates</h3><div class="card-subtitle">Active and matured CDs</div></div></div>
+      <div id="cd-list"><div class="loading-block"><div class="spinner"></div><span>Loading certificates...</span></div></div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><div><h3 class="card-title">CD activity</h3><div class="card-subtitle">Deposits and redemptions</div></div></div>
+      <div class="table-wrap"><div id="cd-history"><div class="loading-block"><div class="spinner"></div><span>Loading activity...</span></div></div></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.1/dist/umd/supabase.js" integrity="sha384-L+IlvYRlq83Yqv9kTm92qOc1xXxFuPatpFkRtF+Ov87zhKKV6gcx9GvTURw6uviE" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/cds.js"></script>
+</body>
+</html>

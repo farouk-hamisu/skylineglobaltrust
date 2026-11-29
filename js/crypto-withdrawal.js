@@ -99,17 +99,16 @@
 
     const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : ('req-' + Date.now() + '-' + Math.floor(Math.random() * 1e9));
     try {
-      const pin = await UI.promptPin({
-        title: 'Confirm Crypto Withdrawal',
-        message: 'Enter your 4-digit security PIN to authorize the withdrawal of ' + amount + ' ' + asset.asset + ' to ' + wallet + '.'
-      });
       btn.disabled = true;
-      btn.textContent = 'Submitting...';
-      await UI.transferFlow({
+      btn.textContent = 'Processing...';
+      const result = await TxnSecurity.run({
         title: 'Crypto Withdrawal',
         subtitle: amount + ' ' + asset.asset + ' → ' + wallet,
         transferType: 'crypto_withdrawal',
-        submit: function () {
+        pinTitle: 'Confirm Crypto Withdrawal',
+        pinMessage: 'Enter your 4-digit security PIN to authorize the withdrawal of ' + amount + ' ' + asset.asset + ' to ' + wallet + '.',
+        meta: { amount: amount * asset.rate, currency: acc.currency },
+        submit: function (pin) {
           return UI.rpc('create_crypto_withdrawal', {
             p_user_id: user.id,
             p_from_account_id: acc.id,
@@ -122,12 +121,14 @@
           });
         }
       });
-      btn.disabled = false;
-      btn.textContent = 'Confirm & Submit';
+      if (result && result.status === 'cancelled') {
+        UI.toast('Withdrawal cancelled. The held funds were returned to your account.', 'info');
+      }
     } catch (e) {
+      if (e && e.message !== 'CANCELLED') UI.toast(UI.apiErrorMessage(e), 'error');
+    } finally {
       btn.disabled = false;
       btn.textContent = 'Confirm & Submit';
-      if (e && e.message !== 'CANCELLED') UI.toast(UI.apiErrorMessage(e), 'error');
     }
   });
 

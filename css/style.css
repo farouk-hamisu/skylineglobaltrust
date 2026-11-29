@@ -241,10 +241,23 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .xflow-icon.is-success { background: var(--success-soft); color: var(--success); }
 .xflow-icon.is-error { background: var(--danger-soft); color: var(--danger); }
 .xflow-actions { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+/* ---------- ITP / IMF processing progress ---------- */
+.txs-progress { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.txs-pct { font-size: 44px; font-weight: 800; line-height: 1; color: var(--primary); letter-spacing: -1px; }
+.txs-pct span { font-size: 20px; margin-left: 2px; font-weight: 700; }
+.txs-bar { width: 100%; max-width: 320px; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 18px 0 12px; }
+.txs-bar > span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--primary)); transition: width .18s linear; }
+.txs-status { font-weight: 600; margin: 0; }
+.txs-note { color: var(--muted); font-size: 12.5px; margin-top: 10px; max-width: 300px; }
+.txs-mini-bar { width: 100%; max-width: 280px; height: 6px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 14px auto 6px; }
+.txs-mini-bar > span { display: block; height: 100%; width: 95%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--primary)); }
+.txs-mini-label { font-size: 12px; color: var(--muted); }
+
 @media (max-width: 480px) {
   .xflow-codebox { flex-direction: column; }
   .xflow-steps { gap: 5px; padding: 12px 16px; }
   .xflow-body { padding: 22px 16px; }
+  .txs-pct { font-size: 38px; }
 }
 
 /* ---------- Dropdown ---------- */

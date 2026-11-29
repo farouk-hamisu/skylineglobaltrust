@@ -29,6 +29,14 @@
 
     <div class="card mb-3">
       <div class="flex-between mb-2">
+        <h3 class="card-title mb-0">Awaiting final verification</h3>
+        <span class="text-sm text-muted">Transfers held until the IMF code is verified</span>
+      </div>
+      <div class="table-wrap"><div id="held-table"><div class="loading-block"><div class="spinner"></div><span>Loading held transfers...</span></div></div></div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="flex-between mb-2">
         <h3 class="card-title mb-0">International transfers</h3>
         <a href="withdraw.html" class="btn btn-outline btn-sm">+ New Transfer</a>
       </div>
@@ -51,6 +59,7 @@
   <script src="js/supabase.js"></script>
   <script src="js/auth.js"></script>
   <script src="js/navigation.js"></script>
+  <script src="js/txn-security.js"></script>
   <script src="js/transfers.js"></script>
 </body>
 </html>

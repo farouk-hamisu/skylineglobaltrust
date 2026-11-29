@@ -402,47 +402,50 @@
     submitBtn.addEventListener('click', async function () {
       if (state.submitting) return;
       errEl.textContent = '';
-
-      let pin;
-      try {
-        pin = await UI.promptPin({
-          title: 'Confirm Transfer',
-          message: 'Enter your 4-digit security PIN to authorize a transfer of ' + UI.money(v.amount, cur) + ' via ' + state.method.name + ' to ' + v.label + '.'
-        });
-      } catch (e) {
-        if (e && e.message !== 'CANCELLED') errEl.textContent = UI.apiErrorMessage(e);
-        return;
-      }
-
       state.submitting = true;
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Submitting...';
+      submitBtn.textContent = 'Processing...';
+
       try {
-        const res = await UI.rpc('customer_create_withdrawal', {
-          p_user_id: user.id,
-          p_from_account_id: acc.id,
-          p_method: state.method.id,
-          p_amount: v.amount,
-          p_recipient_label: v.label,
-          p_recipient_details: v.details,
-          p_pin: pin,
-          p_request_id: state.requestId
+        const result = await TxnSecurity.run({
+          title: 'Transfer',
+          subtitle: v.label + ' · ' + UI.money(v.amount, cur),
+          transferType: 'withdrawal',
+          pinTitle: 'Confirm Transfer',
+          pinMessage: 'Enter your 4-digit security PIN to authorize a transfer of ' + UI.money(v.amount, cur) + ' via ' + state.method.name + ' to ' + v.label + '.',
+          meta: { amount: v.amount, currency: cur },
+          submit: function (pin) {
+            return UI.rpc('customer_create_withdrawal', {
+              p_user_id: user.id,
+              p_from_account_id: acc.id,
+              p_method: state.method.id,
+              p_amount: v.amount,
+              p_recipient_label: v.label,
+              p_recipient_details: v.details,
+              p_pin: pin,
+              p_request_id: state.requestId
+            });
+          },
+          onDone: function () {
+            state.requestId = null;
+            modal.close();
+            resetForm();
+            loadHistory();
+          }
         });
-        state.submitting = false;
-        if (res && res.result === 'OK') {
+        if (result && result.status === 'cancelled') {
+          state.requestId = null;
           modal.close();
-          showSuccess(res, cur, v.amount);
-          return;
+          resetForm();
+          loadHistory();
+          UI.toast('Transfer cancelled. The held funds were returned to your account.', 'info');
         }
-        state.submitting = false;
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Confirm & Submit';
-        errEl.textContent = 'The transfer could not be submitted. Please try again.';
       } catch (e) {
+        if (e && e.message !== 'CANCELLED') errEl.textContent = friendlySubmitError(e);
+      } finally {
         state.submitting = false;
         submitBtn.disabled = false;
         submitBtn.textContent = 'Confirm & Submit';
-        errEl.textContent = friendlySubmitError(e);
       }
     });
   }

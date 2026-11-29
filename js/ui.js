@@ -572,10 +572,16 @@
       overdue: 'badge-overdue', inactive: 'badge-neutral', suspended: 'badge-failed',
       closed: 'badge-neutral', verified: 'badge-success', opened: 'badge-info',
       awaiting_admin_verification: 'badge-pending', used: 'badge-info', revoked: 'badge-rejected',
-      awaiting_verification: 'badge-pending', underpaid: 'badge-under_review', overpaid: 'badge-info'
+      awaiting_verification: 'badge-pending', underpaid: 'badge-under_review', overpaid: 'badge-info',
+      awaiting_imf_verification: 'badge-processing', matured: 'badge-success',
+      new: 'badge-info', in_progress: 'badge-processing', resolved: 'badge-success'
     };
     const cls = map[status] || 'badge-neutral';
-    const labels = { awaiting_admin_verification: 'Pending verification', awaiting_verification: 'Awaiting verification' };
+    const labels = {
+      awaiting_admin_verification: 'Pending verification',
+      awaiting_verification: 'Awaiting verification',
+      awaiting_imf_verification: 'Awaiting IMF'
+    };
     const label = labels[status] || String(status || '').replace(/_/g, ' ');
     return '<span class="badge ' + cls + '">' + escapeHtml(label) + '</span>';
   }
@@ -656,6 +662,41 @@
       NOT_CANCELLABLE: 'This withdrawal can no longer be cancelled.',
       INVALID_STATUS_TRANSITION: 'That status change is not allowed.',
       INVALID_STATUS: 'Invalid status.',
+      ITP_REQUIRED: 'Your ITP verification window has expired. Please enter your ITP code again.',
+      ITP_STATUS_UNAVAILABLE: 'Transaction security is unavailable right now. Please try again later.',
+      IMF_REQUIRED: 'This transfer still requires its IMF verification code.',
+      TRANSFER_NOT_PENDING: 'This transfer is no longer awaiting verification.',
+      TRANSFER_NOT_CANCELLABLE: 'This transfer can no longer be cancelled.',
+      CODE_LOCKED: 'Too many incorrect attempts. Contact support for a new code.',
+      CODE_EXPIRED: 'This verification code has expired. Contact support for a new code.',
+      CODE_NOT_ISSUED: 'No verification code has been issued for this account yet.',
+      INVALID_CODE: 'Incorrect verification code. Please try again.',
+      GOAL_NOT_FOUND: 'Savings goal not found.',
+      GOAL_CLOSED: 'This savings goal is already closed.',
+      INVALID_TARGET: 'Enter a valid savings target.',
+      INVALID_TARGET_DATE: 'Choose a future target date.',
+      INSUFFICIENT_SAVINGS: 'The savings goal does not have enough funds.',
+      CD_NOT_FOUND: 'Certificate of deposit not found.',
+      CD_ALREADY_CLOSED: 'This certificate has already been redeemed.',
+      MINIMUM_CD_AMOUNT: 'The minimum CD amount is 100.',
+      MAXIMUM_CD_AMOUNT: 'The amount exceeds the maximum CD size.',
+      INVALID_TERM: 'Select a valid term.',
+      MORTGAGE_NOT_FOUND: 'Mortgage application not found.',
+      MORTGAGE_NOT_ACTIVE: 'This mortgage is not active yet.',
+      AMOUNT_EXCEEDS_BALANCE: 'The payment cannot exceed the outstanding balance plus interest.',
+      INVALID_PROPERTY_VALUE: 'Enter a valid property value.',
+      INVALID_LOAN_AMOUNT: 'Enter a valid loan amount.',
+      LOAN_EXCEEDS_PROPERTY_VALUE: 'The loan amount cannot exceed the property value.',
+      INVALID_DOWN_PAYMENT: 'Enter a valid down payment.',
+      PROPERTY_REQUIRED: 'Enter the property address.',
+      NO_DISBURSEMENT_ACCOUNT: 'No active account matches the mortgage currency.',
+      PAYEE_REQUIRED: 'Enter the bill payee name.',
+      PAYEE_NAME_REQUIRED: 'Enter the bill payee name.',
+      INVALID_PAYEE: 'The selected payee is invalid.',
+      INVALID_CATEGORY: 'Select a valid bill category.',
+      CHECK_NUMBER_REQUIRED: 'Enter the check number.',
+      CHECK_NUMBER_TOO_LONG: 'The check number is too long.',
+      INVALID_CURRENCY: 'Select a valid currency.',
       'Bad Request': 'The request was invalid. Please check your input.'
     };
     return map[code] || 'An unexpected error occurred. Please try again later.';

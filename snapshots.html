@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Snapshot — MeridianTrustRegion</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logos/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/forms.css">
+  <link rel="stylesheet" href="css/tables.css">
+  <link rel="stylesheet" href="css/features.css">
+  <link rel="stylesheet" href="css/responsive.css">
+</head>
+<body>
+<div class="page-loader" id="page-loader" role="status" aria-label="Loading">
+    <div class="pl-inner">
+      <div class="pl-orbit">
+        <span class="pl-ring"></span>
+        <span class="pl-ring pl-ring--2"></span>
+        <span class="pl-ring pl-ring--3"></span>
+        <span class="pl-core"></span>
+      </div>
+    </div>
+  </div>
+  <div id="page-root">
+    <section class="snap-hero mb-3">
+      <div class="snap-eyebrow" id="snap-month">This month</div>
+      <div class="snap-total" id="snap-total">—</div>
+      <div class="snap-caption">Total available across your accounts</div>
+      <div class="snap-hero-row">
+        <div class="snap-hero-item"><div class="k">Money in</div><div class="v" id="snap-in">—</div></div>
+        <div class="snap-hero-item"><div class="k">Money out</div><div class="v" id="snap-out">—</div></div>
+        <div class="snap-hero-item"><div class="k">Net change</div><div class="v" id="snap-net">—</div></div>
+        <div class="snap-hero-item"><div class="k">Transactions</div><div class="v" id="snap-count">—</div></div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><div><h3 class="card-title">Income vs spending</h3><div class="card-subtitle">Last 6 months</div></div></div>
+        <div class="snap-bars" id="snap-bars"><div class="loading-block"><div class="spinner"></div><span>Building your snapshot...</span></div></div>
+        <div class="snap-legend"><span><i class="snap-dot income"></i> Money in</span><span><i class="snap-dot spend"></i> Money out</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div><h3 class="card-title">Where your money went</h3><div class="card-subtitle" id="snap-cat-month">This month</div></div></div>
+        <div class="snap-cat" id="snap-categories"><div class="loading-block"><div class="spinner"></div><span>Loading categories...</span></div></div>
+      </div>
+    </div>
+
+    <div class="grid-3 mt-3">
+      <div class="stat-card"><div class="stat-label">Savings goals</div><div class="stat-value" id="snap-savings">—</div><div class="stat-trend text-muted" id="snap-savings-sub">Across active goals</div></div>
+      <div class="stat-card"><div class="stat-label">Certificates of deposit</div><div class="stat-value" id="snap-cds">—</div><div class="stat-trend text-muted" id="snap-cds-sub">Active principal</div></div>
+      <div class="stat-card"><div class="stat-label">Largest transaction</div><div class="stat-value" id="snap-largest">—</div><div class="stat-trend text-muted" id="snap-largest-sub">This month</div></div>
+    </div>
+
+    <div class="card mt-3">
+      <div class="card-header"><div><h3 class="card-title">Monthly highlights</h3><div class="card-subtitle">A quick read of your activity</div></div></div>
+      <div id="snap-highlights"><div class="loading-block"><div class="spinner"></div><span>Loading highlights...</span></div></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.46.1/dist/umd/supabase.js" integrity="sha384-L+IlvYRlq83Yqv9kTm92qOc1xXxFuPatpFkRtF+Ov87zhKKV6gcx9GvTURw6uviE" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/navigation.js"></script>
+  <script src="js/snapshots.js"></script>
+</body>
+</html>

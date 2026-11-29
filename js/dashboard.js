@@ -127,17 +127,27 @@
     const card = document.getElementById('pending-verification-card');
     const el = document.getElementById('pending-verifications');
     Promise.all([
-      SB.from('international_transfers').select('*').eq('user_id', user.id).eq('status', 'awaiting_admin_verification').order('created_at', { ascending: false }).limit(10),
-      SB.from('crypto_withdrawals').select('*').eq('user_id', user.id).eq('status', 'awaiting_admin_verification').order('created_at', { ascending: false }).limit(10)
+      SB.from('international_transfers').select('*').eq('user_id', user.id).in('status', ['awaiting_admin_verification', 'awaiting_imf_verification']).order('created_at', { ascending: false }).limit(10),
+      SB.from('crypto_withdrawals').select('*').eq('user_id', user.id).in('status', ['awaiting_admin_verification', 'awaiting_imf_verification']).order('created_at', { ascending: false }).limit(10),
+      SB.from('local_transfers').select('*').eq('user_id', user.id).eq('status', 'awaiting_imf_verification').order('created_at', { ascending: false }).limit(10),
+      SB.from('withdrawals').select('*').eq('user_id', user.id).eq('status', 'awaiting_imf_verification').order('created_at', { ascending: false }).limit(10)
     ]).then(function (res) {
       const intl = res[0].error ? [] : (res[0].data || []);
       const crypto = res[1].error ? [] : (res[1].data || []);
+      const local = res[2].error ? [] : (res[2].data || []);
+      const withdrawals = res[3].error ? [] : (res[3].data || []);
       const rows = [
+        local.map(function (t) {
+          return { type: 'local_transfer', id: t.id, reference: t.reference, title: 'Local transfer to ' + UI.escapeHtml(t.recipient_name || 'recipient'), sub: UI.money(t.amount, t.currency) + ' · ' + UI.timeAgo(t.created_at), status: t.status, icon: 'localTransfer' };
+        }),
+        withdrawals.map(function (t) {
+          return { type: 'withdrawal', id: t.id, reference: t.reference, title: 'Transfer via ' + UI.escapeHtml(String(t.method || '').toUpperCase()) + ' to ' + UI.escapeHtml(t.recipient_label || 'recipient'), sub: UI.money(t.amount, t.currency) + ' · ' + UI.timeAgo(t.created_at), status: t.status, icon: 'transactions' };
+        }),
         intl.map(function (t) {
-          return { type: 'international_transfer', id: t.id, reference: t.reference, title: 'International transfer to ' + UI.escapeHtml(t.recipient_name || 'recipient'), sub: UI.money(t.amount, t.currency) + ' · ' + UI.timeAgo(t.created_at), icon: 'intlTransfer' };
+          return { type: 'international_transfer', id: t.id, reference: t.reference, title: 'International transfer to ' + UI.escapeHtml(t.recipient_name || 'recipient'), sub: UI.money(t.amount, t.currency) + ' · ' + UI.timeAgo(t.created_at), status: t.status, icon: 'intlTransfer' };
         }),
         crypto.map(function (t) {
-          return { type: 'crypto_withdrawal', id: t.id, reference: t.reference, title: 'Crypto withdrawal · ' + UI.escapeHtml(t.asset) + ' (' + UI.escapeHtml(t.network) + ')', sub: UI.money(t.amount_fiat, t.currency) + ' · ' + UI.timeAgo(t.created_at), icon: 'transactions' };
+          return { type: 'crypto_withdrawal', id: t.id, reference: t.reference, title: 'Crypto withdrawal · ' + UI.escapeHtml(t.asset) + ' (' + UI.escapeHtml(t.network) + ')', sub: UI.money(t.amount_fiat, t.currency) + ' · ' + UI.timeAgo(t.created_at), status: t.status, icon: 'transactions' };
         })
       ].reduce(function (a, b) { return a.concat(b); }, []);
 
@@ -147,11 +157,12 @@
       }
       if (card) card.classList.remove('hide');
       el.innerHTML = '<div class="tx-list">' + rows.map(function (t) {
+        const label = t.status === 'awaiting_imf_verification' ? 'Complete' : 'Enter Code';
         return '<div class="tx-item">' +
           '<div class="tx-icon">' + icon(t.icon) + '</div>' +
           '<div class="tx-info" style="min-width:0"><div class="tx-title">' + t.title + '</div>' +
-          '<div class="tx-sub">' + t.sub + ' · ' + UI.badge('awaiting_admin_verification') + '</div></div>' +
-          '<button class="btn btn-primary btn-sm" data-resume="' + t.type + ':' + t.id + '">Enter Code</button>' +
+          '<div class="tx-sub">' + t.sub + ' · ' + UI.badge(t.status) + '</div></div>' +
+          '<button class="btn btn-primary btn-sm" data-resume="' + t.type + ':' + t.id + '">' + label + '</button>' +
         '</div>';
       }).join('') + '</div>';
 
@@ -159,12 +170,12 @@
         b.addEventListener('click', function () {
           const parts = b.getAttribute('data-resume').split(':');
           const row = rows.find(function (r) { return r.type === parts[0] && String(r.id) === parts[1]; });
-          UI.transferFlow({
-            title: parts[0] === 'international_transfer' ? 'International Transfer' : 'Crypto Withdrawal',
-            subtitle: row ? row.title : '',
-            transferType: parts[0],
-            transferId: parts[1],
-            onVerified: function () { renderPendingVerifications(); }
+          TxnSecurity.resume(parts[0], parts[1], {
+            title: row ? row.title : 'Transfer',
+            subtitle: row ? row.sub : '',
+            onDone: function () { renderPendingVerifications(); }
+          }).catch(function (e) {
+            if (e && e.message !== 'CANCELLED') UI.toast(UI.apiErrorMessage(e), 'error');
           });
         });
       });
