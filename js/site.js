@@ -46,7 +46,7 @@ function renderSiteShell() {
           '<p class="text-sm" style="margin-top:10px"><strong>Support</strong><br><a href="contact.html">Contact our team</a><br>support@meridiantrustregion.com</p></div>' +
           '<div><h4>Company</h4><a href="about.html">About Us</a><a href="contact.html">Contact</a><a href="security.html">Security</a><a href="services.html">Services</a></div>' +
           '<div><h4>Products</h4><a href="accounts.html">Accounts</a><a href="cards-info.html">Cards</a><a href="loans-info.html">Loans</a><a href="transfers-info.html">Transfers</a><a href="currency-exchange.html">Currency Exchange</a><a href="mobile-app.html">Mobile App</a><a href="business.html">Business Banking</a></div>' +
-          '<div><h4>Online Banking</h4><a href="login.html">Customer Login</a><a href="register.html">Open an Account</a><a href="forgot-password.html">Forgot Password</a><a href="admin/login.html">Admin Portal</a></div>' +
+          '<div><h4>Online Banking</h4><a href="login.html">Customer Login</a><a href="register.html">Open an Account</a><a href="forgot-password.html">Forgot Password</a></div>' +
         '</div>' +
         '<div class="foot-bottom"><span>&copy; ' + new Date().getFullYear() + ' MeridianTrustRegion. All rights reserved.</span><span>MeridianTrustRegion is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured.</span></div>' +
       '</div>';

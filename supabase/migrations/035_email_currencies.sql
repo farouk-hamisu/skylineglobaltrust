@@ -602,7 +602,7 @@ begin
   if not public.admin_can(p_token, 'users.view') then
     raise exception 'FORBIDDEN';
   end if;
-  select coalesce(jsonb_agg(row_to_jsonb(u)), '[]'), count(*)::int
+  select coalesce(jsonb_agg(to_jsonb(u)), '[]'), count(*)::int
   from (
     select p.*,
       (select count(*) from public.accounts a where a.user_id = p.id) as account_count,
