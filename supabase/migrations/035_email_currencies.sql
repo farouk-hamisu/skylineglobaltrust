@@ -25,6 +25,20 @@ create table if not exists public.email_templates (
   updated_at  timestamptz not null default now()
 );
 
+-- Add unique constraint on name so on conflict (name) works
+-- Using do nothing / if not exists approach so it's idempotent
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.email_templates'::regclass
+    and conname = 'email_templates_name_key'
+  ) then
+    alter table public.email_templates add constraint email_templates_name_key unique (name);
+  end if;
+end;
+$$;
+
 -- ===========================================================================
 -- 2. Email Outbound (history / log)
 -- ===========================================================================
@@ -251,7 +265,6 @@ insert into public.currencies (code, name, symbol, is_base, enabled) values
   ('ZAR', 'South African Rand', 'R', false, true),
   ('ZMW', 'Zambian Kwacha', 'ZK', false, true),
   ('ZWL', 'Zimbabwean Dollar', 'Z$', false, true)
-on conflict (code) do nothing
 on conflict (code) do nothing;
 
 -- ===========================================================================
