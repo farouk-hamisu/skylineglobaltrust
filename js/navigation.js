@@ -78,8 +78,10 @@ const AppShell = {
     // Per-user display currency: everything rendered through UI.money from
     // here on shows amounts in this user's preferred currency (converted
     // with platform exchange rates; stored values stay untouched).
-    UI.setDisplayCurrency(this.profile && this.profile.display_currency);
+    // IMPORTANT: load() first so that supported currencies and exchange rates
+    // are populated from the DB BEFORE setCode() checks the supported set.
     try { await UI.loadDisplayCurrency(); } catch (e) { console.warn('Exchange rates not loaded', e); }
+    UI.setDisplayCurrency(this.profile && this.profile.display_currency);
 
     // Security PIN guard: existing accounts without a PIN must set one first.
     try {

@@ -187,11 +187,17 @@
             errEl.textContent = 'An account with this email already exists. Try logging in instead.';
             return;
           }
-          if (res.session) {
+          // Check both session existence AND email confirmation status.
+          // After removing the auto-confirm trigger (migration 037), new users
+          // get session=null and must verify email first. This dual check also
+          // catches edge cases where a session is returned but the user is not
+          // yet confirmed (e.g. race conditions, project setting changes).
+          const userConfirmed = res.user && res.user.email_confirmed_at;
+          if (res.session && userConfirmed) {
             UI.toast('Account created! Welcome to MeridianTrustRegion.', 'success');
             window.location.href = 'dashboard.html';
           } else {
-            // Project has Confirm email = ON: show the confirm-your-email panel.
+            // Show the confirm-your-email panel.
             document.getElementById('register-form').style.display = 'none';
             document.getElementById('reg-confirm-email').textContent = email;
             document.getElementById('reg-confirm-step').style.display = 'block';
