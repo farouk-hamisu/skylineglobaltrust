@@ -75,7 +75,7 @@ const Auth = {
 
   async resetPassword(email) {
     const { data, error } = await SB.auth.resetPasswordForEmail(email, {
-      redirectTo: window.location.origin + '/reset-password.html'
+      redirectTo: 'https://www.meridiantrustregion.com/reset-password.html'
     });
     if (error) throw new Error(error.message);
     return data;
