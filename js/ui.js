@@ -697,7 +697,10 @@
       CHECK_NUMBER_REQUIRED: 'Enter the check number.',
       CHECK_NUMBER_TOO_LONG: 'The check number is too long.',
       INVALID_CURRENCY: 'Select a valid currency.',
-      'Bad Request': 'The request was invalid. Please check your input.'
+      'Bad Request': 'The request was invalid. Please check your input.',
+      'email rate limit exceeded': 'Too many requests. Please wait a minute and try again.',
+      'rate limit': 'Too many requests. Please wait a minute and try again.',
+      'rate_limit': 'Too many requests. Please wait a minute and try again.'
     };
     return map[code] || 'An unexpected error occurred. Please try again later.';
   }
