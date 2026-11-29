@@ -60,6 +60,13 @@
             </div>
           </div>
           <div class="field" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
+            <label>Preferred account currency</label>
+            <p class="text-sm text-muted" style="margin:2px 0 10px">Your account will be opened in this currency. You can add more currencies later.</p>
+            <div class="select-wrap">
+              <select class="input" id="reg-currency" style="width:100%"></select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:18px;padding-top:16px;border-top:1px solid var(--border)">
             <label>Create security PIN</label>
             <p class="text-sm text-muted" style="margin:2px 0 10px">Choose a 4-digit PIN. You'll use it to log in and confirm sensitive transactions.</p>
             <div id="pin-create"></div>
@@ -108,6 +115,30 @@
         });
       });
 
+      // Load currencies for the selector
+      var loadingCurrencies = true;
+      var currencies = [{ code: 'USD', name: 'US Dollar', symbol: '$' }];
+      SB.from('currencies').select('code, name, symbol').eq('enabled', true).order('code').then(function (res) {
+        if (!res.error && res.data && res.data.length) currencies = res.data;
+      }).catch(function () { /* keep fallback */ }).finally(function () {
+        loadingCurrencies = false;
+        var sel = document.getElementById('reg-currency');
+        if (sel) {
+          // Try to detect user's locale/region for a sensible default
+          var lang = (navigator.language || navigator.languages?.[0] || '').toUpperCase();
+          var regionMap = { US: 'USD', GB: 'GBP', EU: 'EUR', DE: 'EUR', FR: 'EUR', NG: 'NGN', CA: 'CAD', JP: 'JPY', CN: 'CNY', AU: 'AUD', IN: 'INR', BR: 'BRL', MX: 'MXN', ZA: 'ZAR' };
+          // Extract region from lang tag (e.g. "en-US" -> "US")
+          var parts = lang.split(/[-_]/);
+          var region = parts.length > 1 ? parts[parts.length - 1] : '';
+          var suggested = regionMap[region] || 'USD';
+          var html = currencies.map(function (c) {
+            return '<option value="' + c.code + '"' + (c.code === suggested ? ' selected' : '') + '>' +
+              c.code + ' — ' + UI.escapeHtml(c.name || c.code) + ' (' + (c.symbol || '') + ')</option>';
+          }).join('');
+          sel.innerHTML = html;
+        }
+      });
+
       document.getElementById('register-form').addEventListener('submit', async function (e) {
         e.preventDefault();
         const errEl = document.getElementById('reg-error');
@@ -121,6 +152,7 @@
         const email = document.getElementById('email').value.trim();
         const password = document.getElementById('password').value;
         const confirm = document.getElementById('confirm').value;
+        const currency = document.getElementById('reg-currency').value || 'USD';
         const pin = pinCreateCtl.getPin();
         const pinConfirm = pinConfirmCtl.getPin();
 
@@ -133,7 +165,7 @@
         btn.disabled = true;
         btn.textContent = 'Creating account...';
         try {
-          const res = await Auth.signUp(fullName, email, password, pin);
+          const res = await Auth.signUp(fullName, email, password, pin, currency);
           if (res.user && Array.isArray(res.user.identities) && res.user.identities.length === 0) {
             // Supabase returns an empty identity list when the email already exists.
             btn.disabled = false;

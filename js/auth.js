@@ -33,9 +33,10 @@ const Auth = {
     return data.user;
   },
 
-  async signUp(fullName, email, password, pin) {
+  async signUp(fullName, email, password, pin, displayCurrency) {
     const meta = { full_name: fullName };
     if (pin && /^[0-9]{4}$/.test(pin)) meta.pin = pin;
+    if (displayCurrency && /^[A-Za-z]{3}$/.test(displayCurrency)) meta.display_currency = displayCurrency.toUpperCase();
     const { data, error } = await SB.auth.signUp({
       email,
       password,

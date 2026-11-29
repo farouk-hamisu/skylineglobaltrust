@@ -34,8 +34,9 @@
     try {
       const search = document.getElementById('f-search').value.trim();
       const status = document.getElementById('f-status').value || null;
+      const currency = document.getElementById('f-currency').value || null;
       const res = await adminApi('admin_list_users', {
-        p_search: search, p_status: status, p_limit: PAGE, p_offset: (page - 1) * PAGE
+        p_search: search, p_status: status, p_currency: currency, p_limit: PAGE, p_offset: (page - 1) * PAGE
       });
       total = res.total || 0;
       render(res.rows || []);
@@ -274,6 +275,15 @@
 
   document.getElementById('f-search').addEventListener('input', function () { page = 1; load(); });
   document.getElementById('f-status').addEventListener('change', function () { page = 1; load(); });
+  document.getElementById('f-currency').addEventListener('change', function () { page = 1; load(); });
+
+  // Populate currency filter
+  var curSel = document.getElementById('f-currency');
+  if (curSel) {
+    CURRENCIES.forEach(function (c) {
+      curSel.innerHTML += '<option value="' + c.code + '">' + c.code + ' (' + (c.symbol || '') + ')</option>';
+    });
+  }
 
   await load();
   PageLoader.hide();

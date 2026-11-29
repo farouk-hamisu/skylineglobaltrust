@@ -83,6 +83,7 @@ const ADMIN_NAV = [
   { label: 'Loans', icon: 'loans', href: 'loans.html' },
   { label: 'Mortgages', icon: 'building', href: 'mortgages.html' },
   { label: 'Notifications', icon: 'notifications', href: 'notifications.html' },
+  { label: 'Emails', icon: 'mail', href: 'emails.html' },
   { label: 'Audit Logs', icon: 'list', href: 'audit-logs.html' },
   { label: 'Settings', icon: 'settings', href: 'settings.html' }
 ];
