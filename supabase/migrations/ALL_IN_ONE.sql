@@ -3235,7 +3235,7 @@ create or replace function public.admin_create_transaction(
   p_type text,
   p_direction text,
   p_amount numeric,
-  p_currency text,
+  p_currency text default null,
   p_description text default null
 )
 returns jsonb
@@ -3243,11 +3243,24 @@ language plpgsql
 security definer
 set search_path = public, extensions
 as $$
-declare v_tx public.transactions; v_name text;
+declare
+  v_tx public.transactions;
+  v_name text;
+  v_account_currency text;
 begin
   if not public.admin_can(p_token, 'transactions.manage') then
     raise exception 'FORBIDDEN';
   end if;
+
+  -- Auto-detect currency from the account if not provided
+  if p_currency is null then
+    select currency into v_account_currency from public.accounts where id = p_account_id;
+    if not found then
+      raise exception 'ACCOUNT_NOT_FOUND';
+    end if;
+    p_currency := v_account_currency;
+  end if;
+
   select full_name into v_name from public.profiles where id = p_user_id;
   v_tx := public.record_transaction(
     p_user_id,
