@@ -266,6 +266,7 @@
 
   function showSuccess(overlay, res, meta) {
     meta = meta || {};
+    var pending = meta.pending === true;
     var amount = res && res.amount != null ? res.amount : meta.amount;
     var currency = (res && res.currency) || meta.currency || 'USD';
     var reference = (res && res.reference) || meta.reference;
@@ -275,9 +276,11 @@
     overlay.setBody(
       '<div class="text-center">' +
         '<div class="xflow-icon is-success">✓</div>' +
-        '<h3 style="margin:0 0 6px">Transfer complete</h3>' +
-        '<p class="text-muted" style="margin:0 0 12px">The final verification was accepted and your transfer has been completed.</p>' +
-        '<div><span class="badge badge-completed">Completed</span></div>' +
+        '<h3 style="margin:0 0 6px">' + (pending ? 'Transfer submitted' : 'Transfer complete') + '</h3>' +
+        '<p class="text-muted" style="margin:0 0 12px">' + (pending
+          ? 'The final verification was accepted. Your transfer is now <strong>pending admin approval</strong> and will be completed once the bank reviews it.'
+          : 'The final verification was accepted and your transfer has been completed.') + '</p>' +
+        '<div><span class="badge ' + (pending ? 'badge-pending' : 'badge-completed') + '">' + (pending ? 'Pending approval' : 'Completed') + '</span></div>' +
         (details ? '<div class="detail-grid" style="text-align:left;margin-top:16px">' + details + '</div>' : '') +
         '<div class="xflow-actions">' +
           '<a href="transactions.html" class="btn btn-primary">View activity</a>' +
@@ -483,7 +486,7 @@
 
     ctrl.finish();
     var final = imf.res || res;
-    showSuccess(overlay, final, { amount: res.amount, currency: res.currency, reference: res.reference });
+    showSuccess(overlay, final, { amount: res.amount, currency: res.currency, reference: res.reference, pending: true });
     if (opts.onDone) opts.onDone(final);
     return final;
   }
@@ -541,7 +544,8 @@
     showSuccess(overlay, final, {
       amount: row.amount != null ? row.amount : row.amount_fiat,
       currency: row.currency,
-      reference: row.reference
+      reference: row.reference,
+      pending: true
     });
     if (opts.onDone) opts.onDone(final);
     return final;

@@ -15,14 +15,17 @@
 
   function isWd() { return kind === 'withdrawals'; }
   function isIntl() { return kind === 'intl'; }
+  function isCrypto() { return kind === 'crypto'; }
 
   function recipientName(t) {
     if (isWd()) return t.recipient_label || '—';
+    if (isCrypto()) return t.wallet_address || '—';
     return t.recipient_name;
   }
 
   function listFn() {
     if (isWd()) return 'admin_list_withdrawals';
+    if (isCrypto()) return 'admin_list_crypto_withdrawals';
     return kind === 'local' ? 'admin_list_local_transfers' : 'admin_list_intl_transfers';
   }
 
@@ -50,7 +53,7 @@
   function render(rows) {
     const el = document.getElementById('transfer-table');
     if (!rows.length) { el.innerHTML = UI.emptyState('No transfers found'); return; }
-    const thirdHeader = isIntl() ? 'Country' : isWd() ? 'Method' : 'Bank';
+    const thirdHeader = isIntl() ? 'Country' : isWd() ? 'Method' : isCrypto() ? 'Asset' : 'Bank';
     el.innerHTML = '<table class="table mobile-cards">' +
       '<thead><tr><th>Reference</th><th>Recipient</th><th>' + thirdHeader + '</th><th>Amount</th><th>Fee</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>' +
       rows.map(function (t) {
@@ -58,16 +61,22 @@
           ? UI.escapeHtml(t.recipient_country)
           : isWd()
             ? UI.escapeHtml(WD_NAMES[t.method] || t.method)
-            : UI.escapeHtml(t.recipient_bank || '—');
+            : isCrypto()
+              ? UI.escapeHtml((t.asset || '').toUpperCase() + ' · ' + (t.network || '—'))
+              : UI.escapeHtml(t.recipient_bank || '—');
+        const amount = isCrypto() ? UI.money(t.amount_fiat, t.currency) : UI.money(t.amount, t.currency);
         return '<tr><td data-label="Reference"><span class="cell-main">' + UI.escapeHtml(t.reference) + '</span></td>' +
           '<td data-label="Recipient">' + UI.escapeHtml(recipientName(t)) + '<div class="cell-sub">' + UI.escapeHtml(t.user_email || '') + '</div></td>' +
           '<td data-label="' + thirdHeader + '">' + third + '</td>' +
-          '<td data-label="Amount">' + UI.money(t.amount, t.currency) + '</td>' +
+          '<td data-label="Amount">' + amount + '</td>' +
           '<td data-label="Fee">' + UI.money(t.fee || 0, t.currency) + '</td>' +
           '<td data-label="Status">' + UI.badge(t.status) + '</td>' +
           '<td data-label="Date">' + UI.formatDateTime(t.created_at) + '</td>' +
           '<td data-label="Actions"><div class="row-actions">' +
             '<button class="row-action" data-view="' + t.id + '" title="View">' + ICONS.eye + '</button>' +
+            (t.status === 'pending'
+              ? '<button class="row-action success" data-approve="' + t.id + '" title="Approve">' + ICONS.check + '</button>'
+              : '') +
             '<button class="row-action" data-status="' + t.id + '" title="Update status">' + ICONS.edit + '</button>' +
           '</div></td></tr>';
       }).join('') +
@@ -88,9 +97,54 @@
         updateStatus(t);
       });
     });
+    el.querySelectorAll('[data-approve]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const t = rows.find(function (x) { return x.id === b.getAttribute('data-approve'); });
+        approveTransfer(t);
+      });
+    });
+  }
+
+  // Approve a transfer that is pending admin approval (post-IMF verification).
+  function approveTransfer(t) {
+    UI.confirmDialog(
+      'Approve ' + t.reference + '? This releases the held funds and completes the transfer for ' + (t.user_email || 'the customer') + '.',
+      async function () {
+        try {
+          if (isWd()) {
+            await adminApi('admin_update_withdrawal', { p_withdrawal_id: t.id, p_status: 'completed' });
+          } else if (isCrypto()) {
+            await adminApi('admin_update_crypto_withdrawal', { p_withdrawal_id: t.id, p_status: 'completed' });
+          } else if (isIntl()) {
+            await adminApi('admin_update_intl_transfer', { p_transfer_id: t.id, p_status: 'completed' });
+          } else {
+            await adminApi('admin_update_local_transfer', { p_transfer_id: t.id, p_status: 'completed' });
+          }
+          UI.toast('Transfer approved and completed.', 'success');
+          load();
+        } catch (e) { UI.toast(UI.apiErrorMessage(e), 'error'); }
+      },
+      'Approve'
+    );
   }
 
   function viewFields(t) {
+    if (isCrypto()) {
+      return [
+        ['Reference', UI.escapeHtml(t.reference)],
+        ['Asset', UI.escapeHtml((t.asset || '').toUpperCase())],
+        ['Network', UI.escapeHtml(t.network || '—')],
+        ['Wallet address', UI.escapeHtml(t.wallet_address || '—')],
+        ['Crypto amount', UI.money(t.amount, t.asset)],
+        ['Debited', UI.money(t.amount_fiat, t.currency)],
+        ['Fee', UI.money(t.fee || 0, t.currency)],
+        ['Rate', t.rate ? String(t.rate) : '—'],
+        ['Customer', UI.escapeHtml(t.user_email || '—')],
+        ['Status', UI.badge(t.status)],
+        ['Created', UI.formatDateTime(t.created_at)],
+        ['Completed', t.completed_at ? UI.formatDateTime(t.completed_at) : '—']
+      ];
+    }
     if (isWd()) {
       const details = t.recipient_details && typeof t.recipient_details === 'object' ? t.recipient_details : {};
       const detailLines = Object.keys(details).map(function (k) {
@@ -132,7 +186,7 @@
       : '';
     const statusOpts = isWd()
       ? STATUSES.filter(function (s) { return s === t.status || allowedWdTransition(t.status, s); })
-      : STATUSES;
+      : STATUSES.filter(function (s) { return s === t.status || allowedTransferTransition(t.status, s); });
     const modal = UI.openModal(
       '<div class="field"><label>New status</label><select class="select" id="st-status">' +
         statusOpts.map(function (s) { return '<option value="' + s + '"' + (s === t.status ? ' selected' : '') + '>' + UI.typeLabel(s) + '</option>'; }).join('') +
@@ -149,6 +203,8 @@
             p_status: newStatus,
             p_reason: (document.getElementById('st-reason').value || '').trim() || null
           });
+        } else if (isCrypto()) {
+          await adminApi('admin_update_crypto_withdrawal', { p_withdrawal_id: t.id, p_status: newStatus });
         } else {
           const fn = kind === 'local' ? 'admin_update_local_transfer' : 'admin_update_intl_transfer';
           await adminApi(fn, { p_transfer_id: t.id, p_status: newStatus });
@@ -161,6 +217,19 @@
   }
 
   function allowedWdTransition(from, to) {
+    if (from === 'pending') return ['processing', 'completed', 'failed', 'cancelled'].indexOf(to) !== -1;
+    if (from === 'processing') return ['completed', 'failed', 'cancelled'].indexOf(to) !== -1;
+    if (from === 'completed') return to === 'reversed';
+    return false;
+  }
+
+  // Matches the server-side transition rules for local / international /
+  // crypto transfers (see migration 039). Pending transfers awaiting admin
+  // approval cannot be marked completed from a terminal state.
+  function allowedTransferTransition(from, to) {
+    if (from === 'awaiting_admin_verification' || from === 'awaiting_imf_verification') {
+      return ['pending', 'processing', 'completed', 'failed', 'cancelled'].indexOf(to) !== -1;
+    }
     if (from === 'pending') return ['processing', 'completed', 'failed', 'cancelled'].indexOf(to) !== -1;
     if (from === 'processing') return ['completed', 'failed', 'cancelled'].indexOf(to) !== -1;
     if (from === 'completed') return to === 'reversed';
