@@ -192,20 +192,6 @@
   <script src="js/dashboard.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
-      // Initialize Brevo widget to ensure chat bubble appears
-      if (typeof BrevoConversations !== 'undefined') {
-        BrevoConversations('init');
-      } else {
-        // Wait for Brevo to load
-        var checkBrevo = setInterval(function () {
-          if (typeof BrevoConversations !== 'undefined') {
-            BrevoConversations('init');
-            clearInterval(checkBrevo);
-          }
-        }, 500);
-        setTimeout(function () { clearInterval(checkBrevo); }, 10000);
-      }
-
       var supportBtn = document.getElementById('support-btn');
       if (supportBtn) {
         supportBtn.addEventListener('click', function () {
