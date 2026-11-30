@@ -582,6 +582,9 @@ $$;
 -- ===========================================================================
 -- 10. Admin list users — ensure display_currency and filter by currency
 -- ===========================================================================
+-- Remove the legacy 5-argument overload so PostgREST can resolve calls
+-- unambiguously (otherwise "function is not unique" breaks admin lookups).
+drop function if exists public.admin_list_users(text, text, text, integer, integer);
 create or replace function public.admin_list_users(
   p_token     text,
   p_search    text default '',

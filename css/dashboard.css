@@ -226,18 +226,8 @@
 .activity-card { padding: 18px; }
 .activity-card .section-head { margin-bottom: 4px; }
 
-/* ---------- Cash Flow chart ---------- */
-.dash-secondary .card { padding: 18px 16px; overflow: hidden; }
-.chart-legend { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
-.chart-legend span { font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 4px; }
-.swatch { width: 10px; height: 10px; border-radius: 2px; }
-.chart-box { width: 100%; height: auto; min-height: 200px; }
-.chart-box canvas { max-width: 100%; display: block; margin: 0 auto; }
-
-/* In the main column, chart legend needs horizontal scrolling on very small screens */
+/* ---------- Small-screen refinements ---------- */
 @media (max-width: 380px) {
-  .chart-legend { justify-content: flex-start; overflow-x: auto; padding-bottom: 4px; }
-  .chart-legend span { flex-shrink: 0; margin-right: 8px; }
   .currency-select {
     font-size: 12px;
     padding: 8px 12px;
@@ -249,6 +239,7 @@
 }
 
 /* ---------- Side column cards ---------- */
+.dash-secondary .card { padding: 18px 16px; overflow: hidden; }
 .card-showcase { padding: 20px; }
 .card-showcase .card-face { margin-bottom: 16px; box-shadow: 0 18px 40px rgba(11, 42, 94, .2); }
 .card-showcase .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }

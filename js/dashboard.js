@@ -10,17 +10,15 @@
   async function loadData() {
     const now = new Date();
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const sixMonthsStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
 
-    const [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes, flowRes] = await Promise.all([
+    const [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes] = await Promise.all([
       SB.from('accounts').select('*').eq('user_id', user.id).order('created_at'),
       SB.from('transactions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(6),
       SB.from('cards').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).limit(3),
       SB.from('loan_applications').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       SB.from('loan_repayments').select('*').eq('user_id', user.id),
       SB.from('notifications').select('*').or('user_id.eq.' + user.id + ',is_global.eq.true').order('created_at', { ascending: false }).limit(4),
-      SB.from('transactions').select('amount,direction,currency,created_at').eq('user_id', user.id).gte('created_at', monthStart.toISOString()),
-      SB.from('transactions').select('amount,direction,created_at').eq('user_id', user.id).gte('created_at', sixMonthsStart.toISOString())
+      SB.from('transactions').select('amount,direction,currency,created_at').eq('user_id', user.id).gte('created_at', monthStart.toISOString())
     ]);
 
     state.accounts = accountsRes.error ? [] : (accountsRes.data || []);
@@ -35,7 +33,7 @@
     }
     balData.forEach(function (b) { state.balances[b.account_id] = b; });
 
-    const anyErr = [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes, flowRes].some(function (r) { return r.error; });
+    const anyErr = [accountsRes, txRes, cardsRes, loansRes, repayRes, notifRes, monthRes].some(function (r) { return r.error; });
     if (anyErr) {
       console.warn('Some dashboard data could not be loaded (tables may not be created yet).');
     }
@@ -48,7 +46,6 @@
     renderCards();
     renderLoans();
     renderNotifications(notifRes.error ? [] : (notifRes.data || []));
-    renderChart(flowRes.error ? [] : (flowRes.data || []));
   }
 
   // ---------------- Rendering ----------------
@@ -253,31 +250,6 @@
         '<div style="min-width:0"><div class="notif-title">' + UI.escapeHtml(n.title) + '</div>' +
         '<div class="notif-msg">' + UI.escapeHtml(n.message) + '</div><div class="notif-time">' + UI.timeAgo(n.created_at) + '</div></div></div>';
     }).join('') + '</div>';
-  }
-
-  function renderChart(txs) {
-    // derive a last-6-months income/spend summary
-    const now = new Date();
-    const labels = [], income = [], spend = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      labels.push(d.toLocaleDateString('en-US', { month: 'short' }));
-      const inc = txs.filter(function (t) {
-        const td = new Date(t.created_at);
-        return t.direction === 'credit' && td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear();
-      }).reduce(function (s, t) { return s + Number(t.amount); }, 0);
-      const sp = txs.filter(function (t) {
-        const td = new Date(t.created_at);
-        return t.direction === 'debit' && td.getMonth() === d.getMonth() && td.getFullYear() === d.getFullYear();
-      }).reduce(function (s, t) { return s + Number(t.amount); }, 0);
-      income.push(inc); spend.push(sp);
-    }
-
-    const canvas = document.getElementById('flow-chart');
-    if (canvas) Charts.lineChart(canvas, labels, [
-      { data: income, color: '#2f7de1' },
-      { data: spend, color: '#1a9e5a' }
-    ]);
   }
 
   try {

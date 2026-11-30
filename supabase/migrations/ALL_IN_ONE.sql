@@ -3250,9 +3250,18 @@ begin
   end if;
   select full_name into v_name from public.profiles where id = p_user_id;
   v_tx := public.record_transaction(
-    p_user_id, p_account_id, p_type, p_direction, p_amount, p_currency, 'completed', p_description,
+    p_user_id,
+    p_account_id,
+    p_type,
+    p_direction,
+    p_amount,
+    p_currency,
+    'completed',
+    p_description,
     case when p_direction = 'credit' then 'MeridianTrustRegion' else coalesce(v_name, 'Customer') end,
-    case when p_direction = 'credit' then coalesce(v_name, 'Customer') else 'MeridianTrustRegion' end
+    case when p_direction = 'credit' then coalesce(v_name, 'Customer') else 'MeridianTrustRegion' end,
+    0,
+    null
   );
   if p_direction = 'credit' then
     perform public.apply_balance_change(p_account_id, p_amount, p_currency);
@@ -12555,6 +12564,9 @@ $$;
 -- ===========================================================================
 -- 10. Admin list users — ensure display_currency and filter by currency
 -- ===========================================================================
+-- Remove the legacy 5-argument overload so PostgREST can resolve calls
+-- unambiguously (otherwise "function is not unique" breaks admin lookups).
+drop function if exists public.admin_list_users(text, text, text, integer, integer);
 create or replace function public.admin_list_users(
   p_token     text,
   p_search    text default '',
