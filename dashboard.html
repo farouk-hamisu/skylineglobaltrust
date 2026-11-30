@@ -195,7 +195,7 @@
       if (supportBtn) {
         supportBtn.addEventListener('click', function () {
           if (typeof BrevoConversations !== 'undefined') {
-            BrevoConversations('openChat');
+            BrevoConversations('open');
           } else {
             // Brevo not loaded yet — fallback: navigate to contact page
             window.location.href = 'contact.html';
@@ -208,7 +208,7 @@
       if (supportBtnMob) {
         supportBtnMob.addEventListener('click', function () {
           if (typeof BrevoConversations !== 'undefined') {
-            BrevoConversations('openChat');
+            BrevoConversations('open');
           } else {
             window.location.href = 'contact.html';
           }

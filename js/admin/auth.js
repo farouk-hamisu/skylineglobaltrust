@@ -109,6 +109,7 @@ function renderAdminShell(title) {
       '<div class="side-nav" style="padding:10px 12px"><div class="nav-label" style="color:#8295b8">Admin Portal</div>' +
         items +
         '<div class="nav-label">Account</div>' +
+        '<button type="button" id="admin-support-btn" style="display:flex;align-items:center;gap:8px;width:100%;padding:10px 12px;border:none;background:none;color:var(--text);font:inherit;cursor:pointer;border-radius:8px;text-align:left;transition:background .15s" onmouseover="this.style.background=\'var(--surface-2)\'" onmouseout="this.style.background=\'none\'"><span class="icon" style="color:var(--muted)">' + ICONS.messageSquare + '</span><span>Contact Support</span></button>' +
         '<a href="#" id="admin-logout"><span class="icon">' + ICONS.logout + '</span><span>Log Out</span></a>' +
       '</div>' +
       '<div class="sidebar-foot">Signed in as <strong style="color:#cdd8ee" id="admin-name">' + UI.escapeHtml(AdminAuth.admin ? AdminAuth.admin.full_name : 'Admin') + '</strong><br>Role: ' + UI.escapeHtml(AdminAuth.admin ? AdminAuth.admin.role : '') + '</div>' +
@@ -144,5 +145,12 @@ function renderAdminShell(title) {
   document.getElementById('admin-logout').addEventListener('click', function (e) {
     e.preventDefault();
     AdminAuth.logout();
+  });
+  document.getElementById('admin-support-btn').addEventListener('click', function () {
+    if (typeof BrevoConversations !== 'undefined') {
+      BrevoConversations('open');
+    } else {
+      window.location.href = '../contact.html';
+    }
   });
 }
