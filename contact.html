@@ -117,5 +117,34 @@
       });
     })();
   </script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      function initBrevo() {
+        if (typeof BrevoConversations !== 'undefined') {
+          if (typeof BrevoConversations.reinit === 'function') {
+            BrevoConversations.reinit();
+          }
+          var widget = document.querySelector('[data-brevo-widget]');
+          if (widget) widget.style.display = '';
+        } else {
+          var retries = 0;
+          var maxRetries = 20;
+          var checkInterval = setInterval(function () {
+            retries++;
+            if (typeof BrevoConversations !== 'undefined') {
+              clearInterval(checkInterval);
+              if (typeof BrevoConversations.reinit === 'function') {
+                BrevoConversations.reinit();
+              }
+            } else if (retries >= maxRetries) {
+              clearInterval(checkInterval);
+            }
+          }, 500);
+        }
+      }
+      initBrevo();
+      window.addEventListener('load', initBrevo);
+    });
+  </script>
 </body>
 </html>
