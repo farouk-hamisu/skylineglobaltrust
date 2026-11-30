@@ -19,6 +19,7 @@
         var s = d.createElement('script');
         s.async = true;
         s.src = 'https://conversations-widget.brevo.com/brevo-conversations.js';
+        s.setAttribute('data-wait-for-page-load', 'true');
         if (d.head) d.head.appendChild(s);
     })(document, window, 'BrevoConversations');
 </script>

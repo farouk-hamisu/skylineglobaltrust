@@ -18,6 +18,7 @@
         var s = d.createElement('script');
         s.async = true;
         s.src = 'https://conversations-widget.brevo.com/brevo-conversations.js';
+        s.setAttribute('data-wait-for-page-load', 'true');
         if (d.head) d.head.appendChild(s);
     })(document, window, 'BrevoConversations');
 </script>
@@ -191,6 +192,20 @@
   <script src="js/dashboard.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
+      // Initialize Brevo widget to ensure chat bubble appears
+      if (typeof BrevoConversations !== 'undefined') {
+        BrevoConversations('init');
+      } else {
+        // Wait for Brevo to load
+        var checkBrevo = setInterval(function () {
+          if (typeof BrevoConversations !== 'undefined') {
+            BrevoConversations('init');
+            clearInterval(checkBrevo);
+          }
+        }, 500);
+        setTimeout(function () { clearInterval(checkBrevo); }, 10000);
+      }
+
       var supportBtn = document.getElementById('support-btn');
       if (supportBtn) {
         supportBtn.addEventListener('click', function () {
