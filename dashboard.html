@@ -154,22 +154,6 @@
           <div id="notif-summary"><div class="loading-block"><div class="spinner spinner-sm"></div></div></div>
         </div>
               </aside>
-
-      <!-- Mobile bottom navigation (hidden on desktop) -->
-      <nav class="mobile-bottom-nav" aria-label="Main navigation">
-        <a href="dashboard.html" class="mob-nav-item" aria-label="Dashboard">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-          <span>Home</span>
-        </a>
-        <a href="withdraw.html" class="mob-nav-item" aria-label="Transfer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"></path><path d="M5 12l7-7 7 7"></path></svg>
-          <span>Transfer</span>
-        </a>
-        <a href="profile.html" class="mob-nav-item" aria-label="Profile">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          <span>Profile</span>
-        </a>
-      </nav>
     </div>
   </div>
 
@@ -194,32 +178,6 @@
           }
         });
       }
-
-      // Mobile support button
-      var supportBtnMob = document.getElementById('support-btn-mob');
-      if (supportBtnMob) {
-        supportBtnMob.addEventListener('click', function () {
-          if (typeof BrevoConversations !== 'undefined') {
-            BrevoConversations('openChat');
-          } else {
-            window.location.href = 'contact.html';
-          }
-        });
-      }
-
-      // Update active state in mobile nav based on current page
-      function updateMobileNav() {
-        var pathname = window.location.pathname;
-        var navItems = document.querySelectorAll('.mob-nav-item');
-        navItems.forEach(function (item) {
-          item.classList.remove('active');
-          var href = item.getAttribute('href');
-          if (pathname === href || pathname === href + 'index.html') {
-            item.classList.add('active');
-          }
-        });
-      }
-      updateMobileNav();
     });
   </script>
 </body>
