@@ -100,7 +100,19 @@ const AppShell = {
     shell.className = 'app-shell';
     shell.innerHTML = this.sidebarHTML() + '<div class="app-main">' + this.headerHTML() + '<div class="app-content" id="app-content"></div></div><div class="sidebar-backdrop" id="sidebar-backdrop"></div>' + this.bottomNavHTML();
 
+    // Preserve third-party live-chat widgets injected into <body> so that
+    // rebuilding the app shell does not delete the chat bubble.
+    const widgetNodes = [];
+    Array.from(document.body.children).forEach(function (el) {
+      const id = el.id || '';
+      if (/^(brevo|sib-|smartsupp|tawk|crisp|intercom|zE)/i.test(id) ||
+          el.classList.contains('brevo-conversations')) {
+        widgetNodes.push(el);
+      }
+    });
+
     document.body.innerHTML = '';
+    widgetNodes.forEach(function (el) { document.body.appendChild(el); });
     document.body.appendChild(shell);
     PageLoader.show();
 

@@ -128,7 +128,19 @@ function renderAdminShell(title) {
 
   const pageRoot = document.getElementById('page-root');
 
+  // Preserve third-party live-chat widgets injected into <body> so that
+  // rebuilding the admin shell does not delete the chat bubble.
+  const widgetNodes = [];
+  Array.from(document.body.children).forEach(function (el) {
+    const id = el.id || '';
+    if (/^(brevo|sib-|smartsupp|tawk|crisp|intercom|zE)/i.test(id) ||
+        el.classList.contains('brevo-conversations')) {
+      widgetNodes.push(el);
+    }
+  });
+
   document.body.innerHTML = '';
+  widgetNodes.forEach(function (el) { document.body.appendChild(el); });
   document.body.appendChild(shell);
   PageLoader.show();
 
@@ -148,7 +160,7 @@ function renderAdminShell(title) {
   });
   document.getElementById('admin-support-btn').addEventListener('click', function () {
     if (typeof BrevoConversations !== 'undefined') {
-      BrevoConversations('open');
+      BrevoConversations('openChat');
     } else {
       window.location.href = '../contact.html';
     }
