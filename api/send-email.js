@@ -1,17 +1,30 @@
 // MeridianTrustRegion — Vercel API: Send email via Resend
 //
-// Called from the admin Emails page. Validates admin token via Supabase,
-// sends the email through Resend's API, and logs the result.
+// Called from the admin Emails page. Validates the admin token via Supabase,
+// loads the pending outbound record, sends it through Resend, and records the
+// delivery result.
 //
 // Environment variables (set in Vercel):
-//   SUPABASE_URL         — Supabase project URL
+//   SUPABASE_URL               — Supabase project URL (falls back to the public URL)
 //   SUPABASE_SERVICE_ROLE_KEY  — Supabase service_role key (server-side only)
-//   RESEND_API_KEY       — Resend API key (REDACTED)
+//   RESEND_API_KEY             — Resend API key (server-side only)
+//   RESEND_FROM_EMAIL          — optional verified sender, e.g.
+//                                "MeridianTrustRegion <support@meridiantrustregion.com>"
 //
 // POST /api/send-email
-// Body: { admin_token, outbound_id, user_email, subject, body_html }
+// Body: { admin_token, outbound_id, user_email, subject, body_html, user_name }
+//
+// The outbound row created by admin_send_email is the source of truth for the
+// recipient/subject/body, so a compromised or stale client cannot redirect an
+// email to a different address.
 
 const RESEND_API = 'https://api.resend.com/emails';
+const DEFAULT_SUPABASE_URL = 'https://vbmpagqjymlrrrumcsjs.supabase.co';
+const DEFAULT_FROM = 'MeridianTrustRegion <support@meridiantrustregion.com>';
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_SUBJECT = 200;
+const MIN_BODY = 10;
 
 module.exports = async function handler(req, res) {
   // CORS headers
@@ -29,52 +42,106 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  const { admin_token, outbound_id, user_email, subject, body_html, user_name } = req.body || {};
+  const body = req.body || {};
+  const adminToken = body.admin_token;
+  const outboundId = body.outbound_id ? String(body.outbound_id).trim() : '';
+  const userEmail = body.user_email ? String(body.user_email).trim() : '';
+  const subject = body.subject ? String(body.subject).trim() : '';
+  const bodyHtml = body.body_html ? String(body.body_html) : '';
+  const userName = body.user_name ? String(body.user_name).trim() : '';
 
-  if (!admin_token || !outbound_id || !user_email || !subject || !body_html) {
-    res.status(400).json({ error: 'Missing required fields' });
+  // ---- Input validation (fail fast with actionable messages) ----
+  if (!adminToken || !outboundId) {
+    res.status(400).json({ error: 'Missing admin session or email record.' });
+    return;
+  }
+  if (!UUID_RE.test(outboundId)) {
+    res.status(400).json({ error: 'Invalid email record identifier.' });
+    return;
+  }
+  if (!userEmail || !EMAIL_RE.test(userEmail)) {
+    res.status(400).json({ error: 'A valid recipient email address is required.' });
+    return;
+  }
+  if (!subject) {
+    res.status(400).json({ error: 'An email subject is required.' });
+    return;
+  }
+  if (subject.length > MAX_SUBJECT) {
+    res.status(400).json({ error: 'The email subject is too long (maximum ' + MAX_SUBJECT + ' characters).' });
+    return;
+  }
+  if (bodyHtml.trim().length < MIN_BODY) {
+    res.status(400).json({ error: 'The email content is too short.' });
     return;
   }
 
-  const SUPABASE_URL = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const SUPABASE_URL = (process.env.SUPABASE_URL
+    || process.env.NEXT_PUBLIC_SUPABASE_URL
+    || DEFAULT_SUPABASE_URL
+  ).replace(/\/+$/, '');
   const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
   const RESEND_KEY = process.env.RESEND_API_KEY;
+  const FROM = process.env.RESEND_FROM_EMAIL || DEFAULT_FROM;
 
   if (!SERVICE_KEY || !RESEND_KEY) {
     console.error('Missing SUPABASE_SERVICE_ROLE_KEY or RESEND_API_KEY');
-    res.status(500).json({ error: 'Server configuration error' });
+    // If we can still talk to Supabase, mark the record failed so the admin
+    // history reflects reality instead of a row stuck in "pending".
+    if (SERVICE_KEY) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Server email configuration is incomplete');
+    }
+    res.status(500).json({ error: 'Email service is not configured. Please contact the administrator.' });
     return;
   }
 
   try {
-    // 1. Validate admin token via Supabase
-    const validateRes = await fetch(SUPABASE_URL + '/rest/v1/rpc/admin_validate', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': SERVICE_KEY,
-        'Authorization': 'Bearer ' + SERVICE_KEY
-      },
-      body: JSON.stringify({ p_token: admin_token })
-    });
-
-    if (!validateRes.ok) {
-      await updateStatus(SUPABASE_URL, SERVICE_KEY, outbound_id, 'failed', 'Admin validation failed');
-      res.status(401).json({ error: 'Invalid admin token' });
+    // 1. Validate the admin token.
+    const admin = await supabaseRpc(SUPABASE_URL, SERVICE_KEY, 'admin_validate', { p_token: adminToken });
+    if (!admin || !admin.id) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Admin validation failed');
+      res.status(401).json({ error: 'Your admin session is invalid or has expired. Please log in again.' });
       return;
     }
 
-    const adminData = await validateRes.json();
-    if (!adminData || adminData.id === undefined) {
-      await updateStatus(SUPABASE_URL, SERVICE_KEY, outbound_id, 'failed', 'Admin validation failed');
-      res.status(401).json({ error: 'Invalid admin session' });
+    // 2. Load the authoritative outbound record.
+    const record = await getOutbound(SUPABASE_URL, SERVICE_KEY, outboundId);
+    if (!record) {
+      res.status(404).json({ error: 'The email record no longer exists.' });
       return;
     }
 
-    // 2. Build the email HTML with proper wrapper
-    const emailHtml = buildEmailHtml(subject, body_html, user_name);
+    // Idempotency: never send the same pending record twice.
+    const currentStatus = String(record.status || '').toLowerCase();
+    if (currentStatus === 'sent' || currentStatus === 'delivered') {
+      res.status(200).json({ success: true, message_id: record.message_id || null, already_sent: true });
+      return;
+    }
 
-    // 3. Send via Resend
+    const toEmail = String(record.user_email || userEmail).trim();
+    const finalSubject = String(record.subject || subject).trim();
+    const finalBody = String(record.body_html || bodyHtml);
+    const finalName = record.user_name || userName || 'Valued Customer';
+
+    if (!EMAIL_RE.test(toEmail)) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Invalid recipient email address');
+      res.status(400).json({ error: 'The recipient email address is invalid.' });
+      return;
+    }
+    if (!finalSubject) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Missing subject');
+      res.status(400).json({ error: 'The email subject is missing.' });
+      return;
+    }
+    if (finalBody.trim().length < MIN_BODY) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Missing body');
+      res.status(400).json({ error: 'The email content is missing.' });
+      return;
+    }
+
+    // 3. Build the email HTML and hand it to Resend.
+    const emailHtml = buildEmailHtml(finalSubject, finalBody, finalName);
+
     const resendRes = await fetch(RESEND_API, {
       method: 'POST',
       headers: {
@@ -82,58 +149,134 @@ module.exports = async function handler(req, res) {
         'Authorization': 'Bearer ' + RESEND_KEY
       },
       body: JSON.stringify({
-        from: 'MeridianTrustRegion <support@meridiantrustregion.com>',
-        to: [user_email],
-        subject: subject,
+        from: FROM,
+        to: [toEmail],
+        subject: finalSubject,
         html: emailHtml
       })
     });
 
-    const resendData = await resendRes.json();
+    const resendText = await resendRes.text();
+    let resendData = {};
+    try { resendData = resendText ? JSON.parse(resendText) : {}; } catch (_) { resendData = {}; }
 
-    if (resendRes.ok) {
-      await updateStatus(SUPABASE_URL, SERVICE_KEY, outbound_id, 'sent', null, resendData.id);
+    if (resendRes.ok && resendData.id) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'sent', null, resendData.id);
       res.status(200).json({ success: true, message_id: resendData.id });
-    } else {
-      const errMsg = (resendData.error && resendData.error.message) || resendData.message || 'Resend API error';
-      await updateStatus(SUPABASE_URL, SERVICE_KEY, outbound_id, 'failed', errMsg);
-      res.status(500).json({ error: errMsg });
+      return;
     }
+
+    const errMsg = extractResendError(resendData, resendText, resendRes.status);
+    await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', errMsg);
+    res.status(502).json({ error: 'Email delivery failed: ' + errMsg });
   } catch (err) {
     console.error('send-email error:', err);
     try {
-      await updateStatus(SUPABASE_URL, SERVICE_KEY, outbound_id, 'failed', err.message || 'Unknown error');
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', err.message || 'Unknown error');
     } catch (_) { /* ignore cleanup error */ }
-    res.status(500).json({ error: err.message || 'Internal server error' });
+    res.status(500).json({ error: err.message || 'Internal server error while sending email.' });
   }
 };
 
-async function updateStatus(supabaseUrl, serviceKey, outboundId, status, errorMessage, messageId) {
-  var body = { p_outbound_id: outboundId, p_status: status };
-  if (errorMessage) body.p_error_message = errorMessage;
-  if (messageId) body.p_message_id = messageId;
+// ---- Supabase helpers -----------------------------------------------------
 
-  await fetch(supabaseUrl + '/rest/v1/rpc/sys_update_email_status', {
+async function supabaseRpc(supabaseUrl, serviceKey, fn, params) {
+  const res = await fetch(supabaseUrl + '/rest/v1/rpc/' + fn, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'apikey': serviceKey,
       'Authorization': 'Bearer ' + serviceKey
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify(params || {})
   });
+
+  const text = await res.text();
+  let data;
+  try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+
+  if (!res.ok) {
+    const detail = typeof data === 'string' ? data : (data && (data.message || data.hint || JSON.stringify(data)));
+    throw new Error('Supabase ' + fn + ' failed (' + res.status + '): ' + (detail || 'unknown error'));
+  }
+  return data;
 }
+
+async function getOutbound(supabaseUrl, serviceKey, outboundId) {
+  const url = supabaseUrl + '/rest/v1/email_outbound'
+    + '?id=eq.' + encodeURIComponent(outboundId)
+    + '&select=id,user_email,user_name,subject,body_html,status,message_id'
+    + '&limit=1';
+
+  const res = await fetch(url, {
+    headers: {
+      'apikey': serviceKey,
+      'Authorization': 'Bearer ' + serviceKey,
+      'Accept': 'application/json'
+    }
+  });
+
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error('Could not load email record (' + res.status + '): ' + (text || 'unknown error'));
+  }
+
+  let rows;
+  try { rows = JSON.parse(text); } catch (_) { rows = []; }
+  return Array.isArray(rows) && rows.length ? rows[0] : null;
+}
+
+async function updateStatus(supabaseUrl, serviceKey, outboundId, status, errorMessage, messageId) {
+  const payload = { p_outbound_id: outboundId, p_status: status };
+  if (errorMessage) payload.p_error_message = String(errorMessage).slice(0, 1000);
+  if (messageId) payload.p_message_id = messageId;
+
+  try {
+    const res = await fetch(supabaseUrl + '/rest/v1/rpc/sys_update_email_status', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': serviceKey,
+        'Authorization': 'Bearer ' + serviceKey
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      console.error('sys_update_email_status failed', res.status, text);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.error('sys_update_email_status request failed', e.message);
+    return false;
+  }
+}
+
+function extractResendError(data, rawText, status) {
+  if (data && data.error) {
+    if (typeof data.error === 'string') return data.error;
+    if (data.error.message) return data.error.message;
+  }
+  if (data && data.message) return data.message;
+  if (rawText) return rawText.slice(0, 300);
+  return 'Resend API error (HTTP ' + status + ')';
+}
+
+// ---- Email rendering ------------------------------------------------------
 
 function buildEmailHtml(subject, bodyHtml, userName) {
   var name = userName || 'Valued Customer';
-  bodyHtml = (bodyHtml || '').replace(/{{name}}/g, name).replace(/{{heading}}/g, subject);
-  
-  // If the body already contains a full HTML document, use it as-is
-  var trimmed = bodyHtml.trim();
-  if (trimmed.startsWith('<!DOCTYPE') || trimmed.startsWith('<html') || trimmed.startsWith('<style')) {
-    return bodyHtml;
+  var html = String(bodyHtml || '')
+    .replace(/{{name}}/g, name)
+    .replace(/{{heading}}/g, subject);
+
+  // If the body already contains a full HTML document, use it as-is.
+  var trimmed = html.trim();
+  if (/^<!DOCTYPE/i.test(trimmed) || /^<html/i.test(trimmed) || /^<style/i.test(trimmed)) {
+    return html;
   }
-  
+
   return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>' + escapeHtml(subject) + '</title>\n<style>\n'
     + 'body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}\n'
     + '.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}\n'
@@ -146,7 +289,7 @@ function buildEmailHtml(subject, bodyHtml, userName) {
     + '.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}\n'
     + '</style>\n</head>\n<body>\n<div class="wrapper">\n<div class="card">\n<div class="header"><h1>' + escapeHtml(subject) + '</h1></div>\n'
     + '<div class="body">\n<p>Dear ' + escapeHtml(name) + ',</p>\n'
-    + bodyHtml
+    + html
     + '\n<p>If you have any questions, please contact our support team.</p>\n</div>\n'
     + '<div class="footer">\n<p>MeridianTrustRegion — Secure, global banking</p>\n<p>support@meridiantrustregion.com</p>\n</div>\n</div>\n</div>\n</body>\n</html>';
 }

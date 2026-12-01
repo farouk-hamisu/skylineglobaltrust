@@ -662,6 +662,8 @@
       RECIPIENT_DETAILS_REQUIRED: 'Recipient details are required.',
       SENSITIVE_DETAILS_NOT_ALLOWED: 'That field cannot be included in recipient details.',
       INVALID_EMAIL: 'Enter a valid email address.',
+      SUBJECT_REQUIRED: 'Please enter an email subject.',
+      BODY_REQUIRED: 'Please write the email content.',
       INVALID_CASHTAG: 'Enter a valid $Cashtag.',
       NETWORK_NOT_SUPPORTED: 'The selected network is not supported for this method.',
       NOT_CANCELLABLE: 'This withdrawal can no longer be cancelled.',

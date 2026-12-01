@@ -158,10 +158,13 @@
     });
   });
 
-  // ---------- Live preview ----------
-  document.getElementById('email-subject').addEventListener('input', updatePreview);
-  document.getElementById('email-heading').addEventListener('input', updatePreview);
-  document.getElementById('email-body').addEventListener('input', updatePreview);
+  // ---------- Live preview + send-state ----------
+  ['email-subject', 'email-heading', 'email-body'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () {
+      updatePreview();
+      updateSendState();
+    });
+  });
 
   function updatePreview() {
     const subject = document.getElementById('email-subject').value.trim();
@@ -188,82 +191,189 @@
   }
 
   // ---------- Send ----------
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  let isSending = false;
+
   document.getElementById('btn-send').addEventListener('click', sendEmail);
 
+  function setSending(sending) {
+    isSending = sending;
+    const btn = document.getElementById('btn-send');
+    if (sending) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner" style="width:14px;height:14px;border-width:2px;vertical-align:-2px;margin-right:6px"></span>Sending...';
+    } else {
+      btn.innerHTML = '✉ Send Email';
+      updateSendState();
+    }
+  }
+
+  function emailErrorMessage(e) {
+    const msg = (e && e.message) ? String(e.message).split('\n')[0].trim() : 'Failed to send email';
+    // RPC errors arrive as bare uppercase codes (e.g. SUBJECT_REQUIRED); map
+    // those to friendly text. Server/Resend messages are shown verbatim.
+    if (/^[A-Z][A-Z0-9_]*$/.test(msg)) return UI.apiErrorMessage(e);
+    return msg;
+  }
+
+  function resetComposer() {
+    selectedCustomer = null;
+    selectedTemplate = null;
+    customerSearch.value = '';
+    customerResults.innerHTML = '';
+    selectedCustomerEl.style.display = 'none';
+    document.querySelectorAll('#template-grid .template-card').forEach(function (c) { c.classList.remove('active'); });
+    document.getElementById('email-subject').value = '';
+    document.getElementById('email-heading').value = '';
+    document.getElementById('email-body').value = '';
+    document.getElementById('composer-card').style.display = 'none';
+    document.getElementById('preview-card').style.display = 'none';
+    document.getElementById('send-error').textContent = '';
+    updateSendState();
+  }
+
   async function sendEmail() {
+    if (isSending) return;
+
     const errEl = document.getElementById('send-error');
     errEl.textContent = '';
 
     if (!selectedCustomer) { errEl.textContent = 'Please select a customer first.'; return; }
+    const email = String(selectedCustomer.email || '').trim();
+    if (!EMAIL_RE.test(email)) {
+      errEl.textContent = 'The selected customer does not have a valid email address.';
+      return;
+    }
+
     const subject = document.getElementById('email-subject').value.trim();
+    const heading = document.getElementById('email-heading').value.trim();
     const body = document.getElementById('email-body').value.trim();
     if (!subject) { errEl.textContent = 'Please enter an email subject.'; return; }
+    if (subject.length > 200) { errEl.textContent = 'The subject is too long (maximum 200 characters).'; return; }
     if (body.length < 10) { errEl.textContent = 'Email body is too short. Please add more content.'; return; }
 
-    const btn = document.getElementById('btn-send');
-    btn.disabled = true;
-    btn.textContent = 'Sending...';
+    // Resolve template placeholders with this customer's details so edited
+    // templates and dynamic content render correctly.
+    const name = selectedCustomer.full_name || 'Valued Customer';
+    let headingValue = heading;
+    if (!headingValue || headingValue.indexOf('{{heading}}') !== -1) {
+      // If the admin left the placeholder untouched, fall back to the template
+      // name, then to the subject with placeholders/separators stripped.
+      if (selectedTemplate && selectedTemplate.name) {
+        headingValue = selectedTemplate.name;
+      } else {
+        headingValue = subject
+          .replace(/{{name}}/g, name)
+          .replace(/{{heading}}/g, '')
+          .replace(/[\s—–|-]+$/, '')
+          .trim();
+      }
+      if (!headingValue) headingValue = 'Notification';
+    }
+    const resolvedSubject = subject
+      .replace(/{{name}}/g, name)
+      .replace(/{{heading}}/g, headingValue);
+    const resolvedBody = body
+      .replace(/{{name}}/g, name)
+      .replace(/{{heading}}/g, headingValue);
+
+    setSending(true);
 
     try {
-      // 1. Create the outbound record via admin RPC
+      // 1. Create the outbound record via the admin RPC.
       const outbound = await adminApi('admin_send_email', {
         p_user_id: selectedCustomer.id,
-        p_subject: subject,
-        p_body_html: body,
+        p_subject: resolvedSubject,
+        p_body_html: resolvedBody,
         p_template_id: selectedTemplate ? selectedTemplate.id : null
       });
 
       if (!outbound || !outbound.id) {
-        throw new Error('Failed to create email record');
+        throw new Error('Could not create the email record. Please try again.');
       }
 
-      // 2. Send via Vercel API (calls Resend)
-      const sendRes = await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          admin_token: AdminAuth.token,
-          outbound_id: outbound.id,
-          user_email: outbound.user_email,
-          subject: outbound.subject,
-          body_html: body,
-          user_name: outbound.user_name
-        })
-      });
+      // 2. Send through the Vercel API (which calls Resend).
+      let sendRes;
+      let sendData;
+      try {
+        sendRes = await fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            admin_token: AdminAuth.token,
+            outbound_id: outbound.id,
+            user_email: outbound.user_email,
+            subject: outbound.subject,
+            body_html: resolvedBody,
+            user_name: outbound.user_name
+          })
+        });
+        const text = await sendRes.text();
+        try {
+          sendData = text ? JSON.parse(text) : {};
+        } catch (_) {
+          sendData = { error: text || ('Email service returned HTTP ' + sendRes.status) };
+        }
+      } catch (netErr) {
+        throw new Error('Could not reach the email service. Check your connection and try again.');
+      }
 
-      const sendData = await sendRes.json();
-
-      if (sendRes.ok && sendData.success) {
-        UI.toast('Email sent successfully to ' + outbound.user_email, 'success');
-        // Reset composer
-        document.getElementById('composer-card').style.display = 'none';
-        document.getElementById('preview-card').style.display = 'none';
-        document.getElementById('send-card').style.display = 'none';
-        document.getElementById('email-subject').value = '';
-        document.getElementById('email-heading').value = '';
-        document.getElementById('email-body').value = '';
+      if (sendRes.ok && sendData && sendData.success) {
+        UI.toast('Email sent to ' + outbound.user_email, 'success');
+        resetComposer();
         historyPage = 1;
         loadHistory();
-      } else {
-        throw new Error(sendData.error || 'Failed to send email');
+        return;
       }
+
+      throw new Error((sendData && sendData.error) || ('Email sending failed (HTTP ' + sendRes.status + ')'));
     } catch (e) {
-      errEl.textContent = UI.apiErrorMessage(e);
-      UI.toast(UI.apiErrorMessage(e), 'error');
+      const msg = emailErrorMessage(e);
+      errEl.textContent = msg;
+      UI.toast(msg, 'error');
     } finally {
-      btn.disabled = false;
-      btn.textContent = '✉ Send Email';
+      setSending(false);
     }
   }
 
   function updateSendState() {
+    const sendCard = document.getElementById('send-card');
+    const composer = document.getElementById('composer-card');
+
+    // The send card stays visible whenever the composer is open, so admins can
+    // always see the Send Email button (disabled until the form is valid).
+    if (composer.style.display === 'none') {
+      sendCard.style.display = 'none';
+      return;
+    }
+    sendCard.style.display = 'block';
+
     const subject = document.getElementById('email-subject').value.trim();
     const body = document.getElementById('email-body').value.trim();
-    const hasContent = selectedCustomer && subject && body.length >= 10;
-    document.getElementById('send-card').style.display = hasContent ? 'block' : 'none';
-    if (hasContent) {
-      document.getElementById('send-label').textContent = 'Send to: ' + UI.escapeHtml(selectedCustomer.full_name);
-      document.getElementById('send-details').textContent = selectedCustomer.email + ' · "' + subject.substring(0, 60) + '"';
+    const email = selectedCustomer ? String(selectedCustomer.email || '').trim() : '';
+    const emailOk = EMAIL_RE.test(email);
+    const ready = !!selectedCustomer && emailOk && subject.length > 0 && body.length >= 10;
+
+    const label = document.getElementById('send-label');
+    const details = document.getElementById('send-details');
+
+    if (selectedCustomer) {
+      label.textContent = 'Send to: ' + (selectedCustomer.full_name || email || 'customer');
+      const bits = [];
+      if (email) bits.push(email);
+      if (subject) bits.push('"' + subject.substring(0, 60) + '"');
+      details.textContent = bits.join(' · ');
+    } else {
+      label.textContent = 'Select a customer to send';
+      details.textContent = '';
+    }
+
+    const btn = document.getElementById('btn-send');
+    if (isSending) {
+      btn.disabled = true;
+    } else {
+      btn.disabled = !ready;
+      btn.innerHTML = '✉ Send Email';
     }
   }
 
