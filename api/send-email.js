@@ -50,29 +50,13 @@ module.exports = async function handler(req, res) {
   const bodyHtml = body.body_html ? String(body.body_html) : '';
   const userName = body.user_name ? String(body.user_name).trim() : '';
 
-  // ---- Input validation (fail fast with actionable messages) ----
+  // ---- Basic request validation ----
   if (!adminToken || !outboundId) {
     res.status(400).json({ error: 'Missing admin session or email record.' });
     return;
   }
   if (!UUID_RE.test(outboundId)) {
     res.status(400).json({ error: 'Invalid email record identifier.' });
-    return;
-  }
-  if (!userEmail || !EMAIL_RE.test(userEmail)) {
-    res.status(400).json({ error: 'A valid recipient email address is required.' });
-    return;
-  }
-  if (!subject) {
-    res.status(400).json({ error: 'An email subject is required.' });
-    return;
-  }
-  if (subject.length > MAX_SUBJECT) {
-    res.status(400).json({ error: 'The email subject is too long (maximum ' + MAX_SUBJECT + ' characters).' });
-    return;
-  }
-  if (bodyHtml.trim().length < MIN_BODY) {
-    res.status(400).json({ error: 'The email content is too short.' });
     return;
   }
 
@@ -96,8 +80,17 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    // 1. Validate the admin token.
-    const admin = await supabaseRpc(SUPABASE_URL, SERVICE_KEY, 'admin_validate', { p_token: adminToken });
+    // 1. Validate the admin token. Supabase raises UNAUTHORIZED for bad tokens,
+    // so treat any validation failure as an expired/invalid session.
+    let admin;
+    try {
+      admin = await supabaseRpc(SUPABASE_URL, SERVICE_KEY, 'admin_validate', { p_token: adminToken });
+    } catch (validateErr) {
+      console.error('admin_validate failed:', validateErr.message);
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Admin validation failed');
+      res.status(401).json({ error: 'Your admin session is invalid or has expired. Please log in again.' });
+      return;
+    }
     if (!admin || !admin.id) {
       await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Admin validation failed');
       res.status(401).json({ error: 'Your admin session is invalid or has expired. Please log in again.' });
@@ -118,12 +111,12 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    const toEmail = String(record.user_email || userEmail).trim();
-    const finalSubject = String(record.subject || subject).trim();
-    const finalBody = String(record.body_html || bodyHtml);
+    const toEmail = String(record.user_email || userEmail || '').trim();
+    const finalSubject = String(record.subject || subject || '').trim();
+    const finalBody = String(record.body_html || bodyHtml || '');
     const finalName = record.user_name || userName || 'Valued Customer';
 
-    if (!EMAIL_RE.test(toEmail)) {
+    if (!toEmail || !EMAIL_RE.test(toEmail)) {
       await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Invalid recipient email address');
       res.status(400).json({ error: 'The recipient email address is invalid.' });
       return;
@@ -131,6 +124,11 @@ module.exports = async function handler(req, res) {
     if (!finalSubject) {
       await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Missing subject');
       res.status(400).json({ error: 'The email subject is missing.' });
+      return;
+    }
+    if (finalSubject.length > MAX_SUBJECT) {
+      await updateStatus(SUPABASE_URL, SERVICE_KEY, outboundId, 'failed', 'Subject too long');
+      res.status(400).json({ error: 'The email subject is too long (maximum ' + MAX_SUBJECT + ' characters).' });
       return;
     }
     if (finalBody.trim().length < MIN_BODY) {
