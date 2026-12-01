@@ -45,9 +45,6 @@ module.exports = async function handler(req, res) {
   const body = req.body || {};
   const adminToken = body.admin_token;
   const outboundId = body.outbound_id ? String(body.outbound_id).trim() : '';
-  const userEmail = body.user_email ? String(body.user_email).trim() : '';
-  const subject = body.subject ? String(body.subject).trim() : '';
-  const bodyHtml = body.body_html ? String(body.body_html) : '';
   const userName = body.user_name ? String(body.user_name).trim() : '';
 
   // ---- Basic request validation ----
@@ -111,9 +108,9 @@ module.exports = async function handler(req, res) {
       return;
     }
 
-    const toEmail = String(record.user_email || userEmail || '').trim();
-    const finalSubject = String(record.subject || subject || '').trim();
-    const finalBody = String(record.body_html || bodyHtml || '');
+    const toEmail = String(record.user_email || '').trim();
+    const finalSubject = String(record.subject || '').trim();
+    const finalBody = String(record.body_html || '');
     const finalName = record.user_name || userName || 'Valued Customer';
 
     if (!toEmail || !EMAIL_RE.test(toEmail)) {
