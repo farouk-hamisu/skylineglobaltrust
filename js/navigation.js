@@ -44,9 +44,7 @@ const AppShell = {
   bottomNavItems() {
     return [
       { label: 'Home', icon: 'dashboard', href: 'dashboard.html' },
-      { label: 'Activity', icon: 'transactions', href: 'transactions.html' },
       { label: 'Transfer', icon: 'arrowUp', href: 'withdraw.html' },
-      { label: 'Cards', icon: 'cards', href: 'cards.html' },
       { label: 'Profile', icon: 'profile', href: 'profile.html' }
     ];
   },
