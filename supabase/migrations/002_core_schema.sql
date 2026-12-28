@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 002
+-- skylineglobaltrust - Migration 002
 -- Core database schema
 
 -- ---------------------------------------------------------------------------

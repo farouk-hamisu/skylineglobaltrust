@@ -1,4 +1,4 @@
-// MeridianTrustRegion — International transfer module
+// skylineglobaltrust — International transfer module
 (async function () {
   await AppShell.init({ title: 'International Transfer' });
   const user = Auth.user;

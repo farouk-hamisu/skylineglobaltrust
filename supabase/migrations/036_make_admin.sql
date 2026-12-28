@@ -1,5 +1,5 @@
 -- ===========================================================================
--- MeridianTrustRegion — Make a customer an admin
+-- skylineglobaltrust — Make a customer an admin
 -- ===========================================================================
 -- Run this in the Supabase SQL Editor AFTER migration 035.
 -- Replace the password hash with whatever temp password you want.
@@ -19,10 +19,11 @@ begin
   -- Find the user by email
   select * into v_profile
   from public.profiles
-  where lower(email) = lower('meridiantrustregionbank@gmail.com');
+  where lower(email) = lower('skylineglobaltrust@gmail.com');
 
   if not found then
-    raise exception 'User with email meridiantrustregionbank@gmail.com not found. Have they signed up?';
+    raise notice 'User with email skylineglobaltrust@gmail.com not found yet. Skipping admin promotion.';
+    return;
   end if;
 
   -- Get the super_admin role ID
@@ -37,7 +38,7 @@ begin
   -- Insert into admin_users (upsert: update if already exists)
   insert into public.admin_users (email, password_hash, full_name, role_id, status)
   values (
-    lower('meridiantrustregionbank@gmail.com'),
+    lower('skylineglobaltrust@gmail.com'),
     public.admin_hash_password('Admin@123'),
     coalesce(v_profile.full_name, 'Admin'),
     v_role_id,

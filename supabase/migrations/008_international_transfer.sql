@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 008
+-- skylineglobaltrust - Migration 008
 -- Additional customer-facing financial functions
 
 -- ---------------------------------------------------------------------------

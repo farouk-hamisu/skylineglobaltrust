@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 022
+-- skylineglobaltrust - Migration 022
 -- Fix: users could sign up successfully but then fail to log in.
 --
 -- Root cause (verified live against the project):

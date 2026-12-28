@@ -1,5 +1,5 @@
 -- ===========================================================================
--- MeridianTrustRegion — Migration 039
+-- skylineglobaltrust — Migration 039
 -- Transfers wait for admin approval after IMF verification
 -- ---------------------------------------------------------------------------
 -- New business rule:
@@ -213,7 +213,7 @@ begin
       v_lt.user_id, v_lt.from_account_id, 'reversal', 'credit',
       v_lt.amount + v_lt.fee, v_lt.currency, 'completed',
       'Refund - transfer ' || v_lt.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', v_lt.recipient_name, 0, v_lt.id
+      'skylineglobaltrust', v_lt.recipient_name, 0, v_lt.id
     );
   end if;
 
@@ -305,7 +305,7 @@ begin
       v_ix.user_id, v_ix.from_account_id, 'reversal', 'credit',
       v_ix.amount + v_ix.fee, v_ix.currency, 'completed',
       'Refund - transfer ' || v_ix.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', v_ix.recipient_name, 0, v_ix.id
+      'skylineglobaltrust', v_ix.recipient_name, 0, v_ix.id
     );
   end if;
 
@@ -382,7 +382,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount_fiat + v_wd.fee, v_wd.currency, 'completed',
       'Refund - crypto withdrawal ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', upper(v_wd.asset) || ' withdrawal', 0, v_wd.id
+      'skylineglobaltrust', upper(v_wd.asset) || ' withdrawal', 0, v_wd.id
     );
   end if;
 

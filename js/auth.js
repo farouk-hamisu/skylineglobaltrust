@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Customer authentication (Supabase Auth)
+// skylineglobaltrust — Customer authentication (Supabase Auth)
 // Handles login/register/forgot/reset/logout, session persistence, protected pages.
 
 const Auth = {
@@ -75,7 +75,7 @@ const Auth = {
 
   async resetPassword(email) {
     const { data, error } = await SB.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://www.meridiantrustregion.com/reset-password.html'
+      redirectTo: 'https://www.skylineglobaltrust.com/reset-password.html'
     });
     if (error) throw new Error(error.message);
     return data;

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 032
+-- skylineglobaltrust - Migration 032
 -- Adds a real, working contact form backend and aligns the stored bank name.
 --
 --   * public.contact_messages stores messages submitted from contact.html.
@@ -84,5 +84,5 @@ revoke select, update, delete on public.contact_messages from anon, authenticate
 -- 3. Align stored bank name with the rebrand
 -- ===========================================================================
 insert into public.system_settings (key, value)
-values ('bank_name', '"MeridianTrustRegion"'::jsonb)
+values ('bank_name', '"skylineglobaltrust"'::jsonb)
 on conflict (key) do update set value = excluded.value;

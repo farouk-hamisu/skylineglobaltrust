@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Transaction security (ITP + IMF)
+// skylineglobaltrust — Transaction security (ITP + IMF)
 //
 // Wraps the server-enforced two-step verification used by every outgoing
 // transfer / withdrawal:

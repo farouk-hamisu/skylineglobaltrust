@@ -1,7 +1,7 @@
--- MeridianTrustRegion - Seed data (development / demo only)
+-- skylineglobaltrust - Seed data (development / demo only)
 -- NOT for production. Credentials:
---   Customer: demo@meridiantrustregion.com  /  Demo@1234
---   Admin:    admin@meridiantrustregion.com /  Admin@123
+--   Customer: demo@skylineglobaltrust.com  /  Demo@1234
+--   Admin:    admin@skylineglobaltrust.com /  Admin@123
 
 -- Prevent the profile trigger from auto-creating random accounts during
 -- seeding; accounts are created explicitly below. Re-enabled at the end.
@@ -75,14 +75,14 @@ insert into public.admin_roles (name, permissions) values
 -- Admin users (password hashed at seed time)
 -- ---------------------------------------------------------------------------
 insert into public.admin_users (email, password_hash, full_name, role_id, status)
-select 'admin@meridiantrustregion.com', public.admin_hash_password('Admin@123'), 'System Administrator', r.id, 'active'
+select 'admin@skylineglobaltrust.com', public.admin_hash_password('Admin@123'), 'System Administrator', r.id, 'active'
 from public.admin_roles r where r.name = 'super_admin' on conflict do nothing;
 
 -- ---------------------------------------------------------------------------
 -- System settings
 -- ---------------------------------------------------------------------------
 insert into public.system_settings (key, value, description) values
-  ('bank_name', '"MeridianTrustRegion"', 'Institution display name'),
+  ('bank_name', '"skylineglobaltrust"', 'Institution display name'),
   ('currency', '"USD"', 'Default currency code'),
   ('local_transfer_fee', '0', 'Flat local transfer fee'),
   ('intl_transfer_fee', '15', 'Flat international transfer fee'),
@@ -100,7 +100,7 @@ insert into auth.users (
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000000',
   'authenticated', 'authenticated',
-  'demo@meridiantrustregion.com', public.admin_hash_password('Demo@1234'), now(),
+  'demo@skylineglobaltrust.com', public.admin_hash_password('Demo@1234'), now(),
   jsonb_build_object('provider', 'email', 'providers', '["email"]'),
   jsonb_build_object('full_name', 'Alex Morgan'),
   now(), now(), '', '', '', ''
@@ -111,13 +111,13 @@ values (
   gen_random_uuid(),
   '00000000-0000-0000-0000-000000000001',
   '00000000-0000-0000-0000-000000000001',
-  jsonb_build_object('sub', '00000000-0000-0000-0000-000000000001', 'email', 'demo@meridiantrustregion.com'),
+  jsonb_build_object('sub', '00000000-0000-0000-0000-000000000001', 'email', 'demo@skylineglobaltrust.com'),
   'email', now(), now(), now()
 ) on conflict do nothing;
 
 insert into public.profiles (id, email, full_name, phone, avatar_url, address, city, country, status, kyc_status, date_of_birth)
 values (
-  '00000000-0000-0000-0000-000000000001', 'demo@meridiantrustregion.com', 'Alex Morgan',
+  '00000000-0000-0000-0000-000000000001', 'demo@skylineglobaltrust.com', 'Alex Morgan',
   '+1 (415) 555-0132', null, '2210 Market Street', 'San Francisco', 'United States', 'active', 'verified', '1991-04-12'
 )
 on conflict (id) do update set
@@ -140,8 +140,8 @@ insert into public.account_balances (account_id, available_balance, ledger_balan
 -- Beneficiaries
 -- ---------------------------------------------------------------------------
 insert into public.beneficiaries (user_id, name, bank_name, account_number, country, currency, is_international) values
-  ('00000000-0000-0000-0000-000000000001', 'Jordan Blake', 'MeridianTrustRegion', '4800000000000022', 'United States', 'USD', false),
-  ('00000000-0000-0000-0000-000000000001', 'Sophia Carter', 'MeridianTrustRegion', '4800000000000023', 'United States', 'USD', false),
+  ('00000000-0000-0000-0000-000000000001', 'Jordan Blake', 'skylineglobaltrust', '4800000000000022', 'United States', 'USD', false),
+  ('00000000-0000-0000-0000-000000000001', 'Sophia Carter', 'skylineglobaltrust', '4800000000000023', 'United States', 'USD', false),
   ('00000000-0000-0000-0000-000000000001', 'Liam O''Connor', 'Deutsche Bank', 'DE89370400440532013000', 'Germany', 'EUR', true) on conflict do nothing;
 
 -- ---------------------------------------------------------------------------

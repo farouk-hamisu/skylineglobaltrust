@@ -1,5 +1,5 @@
 -- ===========================================================================
--- MeridianTrustRegion - combined migration (001 through 037)
+-- skylineglobaltrust - combined migration (001 through 037)
 -- Generated 2026-11-29T12:43:01Z
 -- Run once on a fresh database. 010_bootstrap is NOT idempotent.
 -- ===========================================================================
@@ -7,7 +7,7 @@
 -- ===========================================================================
 -- >>> 001_extensions.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 001
+-- skylineglobaltrust - Migration 001
 -- Enable required extensions
 
 create extension if not exists "pgcrypto";
@@ -15,7 +15,7 @@ create extension if not exists "uuid-ossp";
 -- ===========================================================================
 -- >>> 002_core_schema.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 002
+-- skylineglobaltrust - Migration 002
 -- Core database schema
 
 -- ---------------------------------------------------------------------------
@@ -408,7 +408,7 @@ create table public.system_settings (
 -- ===========================================================================
 -- >>> 003_indexes.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 003
+-- skylineglobaltrust - Migration 003
 -- Indexes for frequently queried fields
 
 create index if not exists idx_profiles_email      on public.profiles (email);
@@ -463,7 +463,7 @@ create index if not exists idx_audit_resource      on public.audit_logs (resourc
 -- ===========================================================================
 -- >>> 004_functions.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 004
+-- skylineglobaltrust - Migration 004
 -- Helper + financial functions (atomic financial operations)
 
 -- ---------------------------------------------------------------------------
@@ -847,7 +847,7 @@ begin
 
   perform public.record_transaction(
     p_user_id, p_account_id, 'loan_repayment', 'debit', v_repayment.amount, v_repayment.currency,
-    'completed', 'Loan repayment', 'MeridianTrustRegion',
+    'completed', 'Loan repayment', 'skylineglobaltrust',
     coalesce((select name from public.loan_products lp
       join public.loan_applications la on la.product_id = lp.id
       where la.id = v_repayment.loan_application_id), 'Loan repayment'),
@@ -868,7 +868,7 @@ $$;
 -- ===========================================================================
 -- >>> 005_rls.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 005
+-- skylineglobaltrust - Migration 005
 -- Row Level Security policies (customer data)
 
 alter table public.profiles             enable row level security;
@@ -1029,7 +1029,7 @@ create policy "system_settings_no_access" on public.system_settings for all usin
 -- ===========================================================================
 -- >>> 006_admin_functions.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 006
+-- skylineglobaltrust - Migration 006
 -- Admin authentication + CRUD via SECURITY DEFINER functions.
 -- All functions validate the admin session token server-side; client-side checks are not trusted.
 
@@ -2290,7 +2290,7 @@ begin
         perform public.apply_balance_change(v_acc, v_loan.amount, v_loan.currency);
         perform public.record_transaction(
           v_loan.user_id, v_acc, 'loan_disbursement', 'credit', v_loan.amount, v_loan.currency,
-          'completed', 'Loan disbursement ' || v_loan.reference, 'MeridianTrustRegion', v_loan.user_id::text, 0, v_loan.id
+          'completed', 'Loan disbursement ' || v_loan.reference, 'skylineglobaltrust', v_loan.user_id::text, 0, v_loan.id
         );
         perform public.notify_user(v_loan.user_id, 'Loan disbursed',
           'Your approved loan of ' || to_char(v_loan.amount, 'FM9,999,999,990.00') || ' ' || v_loan.currency || ' has been disbursed.', 'loan');
@@ -2586,7 +2586,7 @@ grant usage on schema public to anon, authenticated;
 -- ===========================================================================
 -- >>> 007_triggers.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 007
+-- skylineglobaltrust - Migration 007
 -- Triggers
 
 -- New auth user -> profile
@@ -2628,7 +2628,7 @@ begin
     on conflict (account_id) do nothing;
 
     insert into public.notifications (user_id, title, message, type)
-    values (new.id, 'Welcome to MeridianTrustRegion',
+    values (new.id, 'Welcome to skylineglobaltrust',
       'Your account has been created. Explore your dashboard to get started.', 'account');
   end if;
 
@@ -2670,7 +2670,7 @@ create trigger touch_admin_updated          before update on public.admin_users 
 -- ===========================================================================
 -- >>> 008_international_transfer.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 008
+-- skylineglobaltrust - Migration 008
 -- Additional customer-facing financial functions
 
 -- ---------------------------------------------------------------------------
@@ -2762,7 +2762,7 @@ grant execute on function public.create_international_transfer to anon, authenti
 -- ===========================================================================
 -- >>> 009_profile_extras.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 009
+-- skylineglobaltrust - Migration 009
 -- Profile extras + storage bucket for avatars
 
 alter table public.profiles
@@ -2785,7 +2785,7 @@ create policy "avatars_owner_delete" on storage.objects
 -- ===========================================================================
 -- >>> 010_bootstrap.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 010
+-- skylineglobaltrust - Migration 010
 -- Bootstrap reference data (base infrastructure, NOT demo data).
 -- Required for real user signup: handle_new_profile() creates a default
 -- USD account, which needs at least one base currency to exist.
@@ -2850,7 +2850,7 @@ on conflict (name) do nothing;
 -- System settings
 -- ---------------------------------------------------------------------------
 insert into public.system_settings (key, value, description) values
-  ('bank_name', '"MeridianTrustRegion"', 'Institution display name'),
+  ('bank_name', '"skylineglobaltrust"', 'Institution display name'),
   ('currency', '"USD"', 'Default currency code'),
   ('local_transfer_fee', '0', 'Flat local transfer fee'),
   ('intl_transfer_fee', '15', 'Flat international transfer fee'),
@@ -2860,7 +2860,7 @@ on conflict (key) do nothing;
 -- ===========================================================================
 -- >>> 011_platform_fixes.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 011
+-- skylineglobaltrust - Migration 011
 -- Platform correctness fixes + feature completion
 --  1. row_to_jsonb() does not exist -> replaced with to_jsonb() in 11 admin functions.
 --  2. admin_create_transaction called record_transaction() missing sender/recipient.
@@ -3271,8 +3271,8 @@ begin
     p_currency,
     'completed',
     p_description,
-    case when p_direction = 'credit' then 'MeridianTrustRegion' else coalesce(v_name, 'Customer') end,
-    case when p_direction = 'credit' then coalesce(v_name, 'Customer') else 'MeridianTrustRegion' end,
+    case when p_direction = 'credit' then 'skylineglobaltrust' else coalesce(v_name, 'Customer') end,
+    case when p_direction = 'credit' then coalesce(v_name, 'Customer') else 'skylineglobaltrust' end,
     0,
     null
   );
@@ -3666,7 +3666,7 @@ grant execute on function public.admin_get_chart_data(text) to anon, authenticat
 -- ===========================================================================
 -- >>> 012_pin_security.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 012
+-- skylineglobaltrust - Migration 012
 -- 4-digit customer security PIN
 --  1. customer_pins table (bcrypt hash + failed-attempt lockout). No grants
 --     and no RLS policies -> invisible and unmodifiable via the client API.
@@ -4150,7 +4150,7 @@ begin
 
   perform public.record_transaction(
     p_user_id, p_account_id, 'loan_repayment', 'debit', v_repayment.amount, v_repayment.currency,
-    'completed', 'Loan repayment', 'MeridianTrustRegion',
+    'completed', 'Loan repayment', 'skylineglobaltrust',
     coalesce((select name from public.loan_products lp
       join public.loan_applications la on la.product_id = lp.id
       where la.id = v_repayment.loan_application_id), 'Loan repayment'),
@@ -4479,7 +4479,7 @@ grant execute on function public.customer_set_card_limit(uuid, uuid, numeric, te
 -- ===========================================================================
 -- >>> 013_auto_card_on_signup.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 013
+-- skylineglobaltrust - Migration 013
 -- Auto-issue a default card for every new account created at signup so the
 -- Cards section is never empty after registration.
 
@@ -4546,7 +4546,7 @@ begin
       ' was issued to your account.', 'card');
 
     insert into public.notifications (user_id, title, message, type)
-    values (new.id, 'Welcome to MeridianTrustRegion',
+    values (new.id, 'Welcome to skylineglobaltrust',
       'Your account has been created. Explore your dashboard to get started.', 'account');
   end if;
 
@@ -4588,7 +4588,7 @@ from gen;
 -- ===========================================================================
 -- >>> 014_card_brand_mastercard.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 014
+-- skylineglobaltrust - Migration 014
 -- Auto-issued cards default to the mastercard brand (dark card face) instead of
 -- visa (blue card face).
 
@@ -4649,7 +4649,7 @@ begin
       ' was issued to your account.', 'card');
 
     insert into public.notifications (user_id, title, message, type)
-    values (new.id, 'Welcome to MeridianTrustRegion',
+    values (new.id, 'Welcome to skylineglobaltrust',
       'Your account has been created. Explore your dashboard to get started.', 'account');
   end if;
 
@@ -4667,7 +4667,7 @@ where c.card_brand = 'visa'
 -- ===========================================================================
 -- >>> 015_verification_schema.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 015
+-- skylineglobaltrust - Migration 015
 -- Admin-controlled verification workflow for cryptocurrency withdrawals and
 -- international transfers, plus per-customer outgoing-transfer restrictions.
 
@@ -4835,7 +4835,7 @@ on conflict (key) do nothing;
 -- ===========================================================================
 -- >>> 016_verification_functions.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 016
+-- skylineglobaltrust - Migration 016
 -- RPCs for the admin-controlled verification workflow: transfer creation,
 -- code generation/verification, admin review, and outgoing-transfer controls.
 
@@ -5671,7 +5671,7 @@ grant execute on function public.admin_toggle_outgoing_transfers(text, uuid, boo
 -- ===========================================================================
 -- >>> 017_promote_hamisu_to_admin.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 017
+-- skylineglobaltrust - Migration 017
 -- Promote hamisuf29@gmail.com to a full portal administrator (super_admin).
 --
 -- This creates an entry in public.admin_users, which is what /admin/login.html
@@ -5736,7 +5736,7 @@ end $$;
 -- ===========================================================================
 -- >>> 018_sync_admin_password.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 018
+-- skylineglobaltrust - Migration 018
 -- Make the admin portal accept the SAME password as the customer account for
 -- hamisuf29@gmail.com.
 --
@@ -5789,7 +5789,7 @@ end $$;
 -- ===========================================================================
 -- >>> 019_edit_transaction.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 019
+-- skylineglobaltrust - Migration 019
 -- Admin feature: edit an existing transaction in full.
 --
 -- Updates any combination of editable transaction details: time, amount,
@@ -5929,7 +5929,7 @@ grant execute on function public.admin_update_transaction(text, uuid, jsonb) to 
 -- ===========================================================================
 -- >>> 021_user_display_currency.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 021
+-- skylineglobaltrust - Migration 021
 -- Per-user display currency.
 --
 -- profiles.display_currency is the currency the platform shows this user's
@@ -6013,7 +6013,7 @@ grant execute on function public.admin_set_user_currency(text, uuid, text) to an
 -- ===========================================================================
 -- >>> 022_signup_login_fix.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 022
+-- skylineglobaltrust - Migration 022
 -- Fix: users could sign up successfully but then fail to log in.
 --
 -- Root cause (verified live against the project):
@@ -6082,7 +6082,7 @@ update auth.users
 -- ===========================================================================
 -- >>> 023_otp_purchase_and_settings.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 023
+-- skylineglobaltrust - Migration 023
 -- 1. OTP Purchase feature: customers buy a $100 Bitcoin-denominated
 --    "OTP code" used as the verification code for eligible cross-border
 --    transfers and crypto withdrawals. Payment is made in BTC to the
@@ -6979,7 +6979,7 @@ grant execute on function public.create_crypto_withdrawal(uuid, uuid, text, text
 -- ===========================================================================
 -- >>> 024_fix_otp_txid_submit.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 024
+-- skylineglobaltrust - Migration 024
 -- Fix: customer_submit_otp_payment() in 023 referenced a non-existent
 -- variable name (p_purchase.id instead of v_purchase.id), so submitting a
 -- Bitcoin txid always failed with:
@@ -7036,7 +7036,7 @@ grant execute on function public.customer_submit_otp_payment(uuid, text) to auth
 -- ===========================================================================
 -- >>> 025_moonpay_checkout.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 025
+-- skylineglobaltrust - Migration 025
 -- MoonPay checkout URL generation (server-side URL signing).
 --
 -- Why this exists:
@@ -7169,8 +7169,8 @@ begin
 
   -- Redirect allowlist (open-redirect hardening); default to production.
   if p_redirect_url is null
-     or p_redirect_url !~ '^https?://(www\.meridiantrustregion.com|meridiantrustregion.com|localhost|127\.0\.0\.1)(:[0-9]+)?/otp-purchase\.html\?' then
-    v_redirect := 'https://www.meridiantrustregion.com/otp-purchase.html?moonpay=return&ref='
+     or p_redirect_url !~ '^https?://(www\.skylineglobaltrust.com|skylineglobaltrust.com|localhost|127\.0\.0\.1)(:[0-9]+)?/otp-purchase\.html\?' then
+    v_redirect := 'https://www.skylineglobaltrust.com/otp-purchase.html?moonpay=return&ref='
                   || public.moonpay_urlencode(v_purchase.reference);
   else
     v_redirect := p_redirect_url;
@@ -7225,7 +7225,7 @@ grant execute on function public.customer_get_moonpay_checkout_url(uuid, text) t
 -- ===========================================================================
 -- >>> 026_remove_moonpay_api.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 026
+-- skylineglobaltrust - Migration 026
 -- Simplify the OTP purchase MoonPay integration.
 --
 -- The platform now only LINKS to MoonPay's official website
@@ -7305,7 +7305,7 @@ grant execute on function public.customer_get_otp_purchase_settings() to authent
 -- ===========================================================================
 -- >>> 027_unified_withdrawals.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 027
+-- skylineglobaltrust - Migration 027
 -- Unified Withdraw Funds system: one customer flow for local and international
 -- withdrawals across 9 payout methods (USDT, BTC, PayPal, Cash App, Wire,
 -- Wise, Payoneer, Skrill, Stripe), with server-side OTP enforcement for every
@@ -7878,7 +7878,7 @@ begin
     p_user_id, v_wd.from_account_id, 'reversal', 'credit',
     v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
     'Refund - cancelled withdrawal ' || v_wd.reference,
-    'MeridianTrustRegion', coalesce(v_sender, 'Customer'), 0, v_wd.id
+    'skylineglobaltrust', coalesce(v_sender, 'Customer'), 0, v_wd.id
   );
   perform public.notify_user(
     p_user_id, 'Withdrawal cancelled',
@@ -7984,7 +7984,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
       'Refund - withdrawal ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', coalesce(v_user_name, 'Customer'), 0, v_wd.id
+      'skylineglobaltrust', coalesce(v_user_name, 'Customer'), 0, v_wd.id
     );
   end if;
 
@@ -8144,7 +8144,7 @@ grant execute on function public.create_local_transfer(uuid, uuid, text, text, t
 -- ===========================================================================
 -- >>> 028_user_currency_and_transfers.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 028
+-- skylineglobaltrust - Migration 028
 -- User-Specific Currency Management and Unified Transfer Terminology.
 --
 -- 1. Currencies & Exchange Rates:
@@ -8533,7 +8533,7 @@ begin
     p_user_id, v_wd.from_account_id, 'reversal', 'credit',
     v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
     'Refund - cancelled transfer ' || v_wd.reference,
-    'MeridianTrustRegion', coalesce(v_sender, 'Customer'), 0, v_wd.id
+    'skylineglobaltrust', coalesce(v_sender, 'Customer'), 0, v_wd.id
   );
   perform public.notify_user(
     p_user_id, 'Transfer cancelled',
@@ -8615,7 +8615,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
       'Refund - transfer ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', coalesce(v_user_name, 'Customer'), 0, v_wd.id
+      'skylineglobaltrust', coalesce(v_user_name, 'Customer'), 0, v_wd.id
     );
   end if;
 
@@ -8646,7 +8646,7 @@ grant execute on function public.admin_update_withdrawal(text, uuid, text, text)
 -- ===========================================================================
 -- >>> 030_remove_otp_purchase.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 030
+-- skylineglobaltrust - Migration 030
 -- Removes the paid "OTP purchase" flow (Bitcoin-denominated verification code
 -- sales) from the backend, while KEEPING the legitimate security features:
 --   * 4-digit security PIN on all money movement
@@ -9401,7 +9401,7 @@ grant execute on function public.customer_get_withdrawal_config(uuid) to authent
 -- ===========================================================================
 -- >>> 031_remove_fabricated_transactions.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 031
+-- skylineglobaltrust - Migration 031
 -- Removes fabricated customer-specific transaction histories that were seeded
 -- by the old demo migrations (020 and 029). Those seeds have been moved out of
 -- the production migration path into supabase/demo/ and MUST NOT be applied to
@@ -9523,7 +9523,7 @@ end $$;
 -- ===========================================================================
 -- >>> 032_contact_messages.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 032
+-- skylineglobaltrust - Migration 032
 -- Adds a real, working contact form backend and aligns the stored bank name.
 --
 --   * public.contact_messages stores messages submitted from contact.html.
@@ -9609,12 +9609,12 @@ revoke select, update, delete on public.contact_messages from anon, authenticate
 -- 3. Align stored bank name with the rebrand
 -- ===========================================================================
 insert into public.system_settings (key, value)
-values ('bank_name', '"MeridianTrustRegion"'::jsonb)
+values ('bank_name', '"skylineglobaltrust"'::jsonb)
 on conflict (key) do update set value = excluded.value;
 -- ===========================================================================
 -- >>> 033_transaction_codes_itp_imf.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 033
+-- skylineglobaltrust - Migration 033
 -- ITP / IMF transaction security codes + integration with all money movement.
 --
 --   ITP  = Internal Transfer Preliminary Code  -> unlocks a transfer/withdrawal
@@ -10855,7 +10855,7 @@ grant execute on function public.admin_list_imf_pending(text) to anon, authentic
 -- ===========================================================================
 -- >>> 034_dashboard_features.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 034
+-- skylineglobaltrust - Migration 034
 -- Fully functional dashboard features:
 --   * Pay Bills          -> bill_payees + bill_payments + customer_create_bill_payment
 --   * Deposit Checks     -> deposits check fields + customer_deposit_check
@@ -11592,7 +11592,7 @@ begin
     p_user_id, p_from_account_id, 'cd_deposit', 'debit', p_principal,
     v_account.currency, 'completed',
     'Certificate of deposit ' || v_cd.reference || ' (' || p_term_months || ' months)',
-    v_name, 'MeridianTrustRegion CD', 0, v_cd.id
+    v_name, 'skylineglobaltrust CD', 0, v_cd.id
   );
 
   perform public.notify_user(p_user_id, 'CD opened',
@@ -11669,7 +11669,7 @@ begin
     p_user_id, p_to_account_id, 'cd_redemption', 'credit', v_total,
     v_account.currency, 'completed',
     'CD redemption ' || v_cd.reference || ' (principal + interest)',
-    'MeridianTrustRegion CD', v_name, 0, v_cd.id
+    'skylineglobaltrust CD', v_name, 0, v_cd.id
   );
 
   perform public.notify_user(p_user_id, 'CD redeemed',
@@ -11849,7 +11849,7 @@ begin
   perform public.record_transaction(
     p_user_id, p_from_account_id, 'mortgage_payment', 'debit', p_amount,
     v_account.currency, 'completed', 'Mortgage payment ' || v_m.reference,
-    v_name, 'MeridianTrustRegion Mortgage', 0, v_m.id
+    v_name, 'skylineglobaltrust Mortgage', 0, v_m.id
   );
 
   perform public.notify_user(p_user_id, 'Mortgage payment received',
@@ -11957,7 +11957,7 @@ begin
     perform public.record_transaction(
       v_m.user_id, v_acc, 'mortgage_disbursement', 'credit', v_m.loan_amount,
       v_m.currency, 'completed', 'Mortgage disbursement ' || v_m.reference,
-      'MeridianTrustRegion', v_m.user_id::text, 0, v_m.id
+      'skylineglobaltrust', v_m.user_id::text, 0, v_m.id
     );
     perform public.notify_user(v_m.user_id, 'Mortgage disbursed',
       'Your mortgage of ' || to_char(v_m.loan_amount, 'FM9,999,999,990.00') || ' ' ||
@@ -11993,7 +11993,7 @@ grant execute on function public.admin_update_mortgage(text, uuid, text, text) t
 -- ===========================================================================
 -- >>> 035_email_currencies.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 035
+-- skylineglobaltrust - Migration 035
 -- Email management system + expanded currencies + signup currency selection
 --
 --  1. email_templates     — pre-designed, professionally branded email templates
@@ -12064,35 +12064,35 @@ create index if not exists idx_email_outbound_status on public.email_outbound (s
 -- ===========================================================================
 insert into public.email_templates (name, category, subject, heading, body_html) values
 
-('Welcome to MeridianTrustRegion', 'welcome',
- 'Welcome to MeridianTrustRegion, {{name}}',
- 'Welcome to MeridianTrustRegion',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:22px;font-weight:700}.header p{color:#a8b9d6;margin:0;font-size:14px}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>Welcome to MeridianTrustRegion</h1><p>Your account is ready</p></div><div class="body"><p>Dear {{name}},</p><p>Welcome to <strong>MeridianTrustRegion</strong>. Your account has been successfully created and is ready to use.</p><p>You now have access to:</p><ul><li>Multi-currency checking and savings accounts</li><li>Secure local and international transfers</li><li>Virtual and physical debit cards</li><li>Certificates of deposit and savings goals</li><li>Mortgage services and loan products</li></ul><p>To get started, log in to your dashboard and explore the full range of banking services available to you.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>'),
+('Welcome to skylineglobaltrust', 'welcome',
+ 'Welcome to skylineglobaltrust, {{name}}',
+ 'Welcome to skylineglobaltrust',
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:22px;font-weight:700}.header p{color:#a8b9d6;margin:0;font-size:14px}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>Welcome to skylineglobaltrust</h1><p>Your account is ready</p></div><div class="body"><p>Dear {{name}},</p><p>Welcome to <strong>skylineglobaltrust</strong>. Your account has been successfully created and is ready to use.</p><p>You now have access to:</p><ul><li>Multi-currency checking and savings accounts</li><li>Secure local and international transfers</li><li>Virtual and physical debit cards</li><li>Certificates of deposit and savings goals</li><li>Mortgage services and loan products</li></ul><p>To get started, log in to your dashboard and explore the full range of banking services available to you.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>'),
 
 ('Account Notification', 'account',
- 'Important Account Notification — MeridianTrustRegion',
+ 'Important Account Notification — skylineglobaltrust',
  'Account Notification',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.body .highlight{background:#f0f4ff;padding:16px;border-radius:10px;border-left:4px solid #1a5cff}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><div class="highlight">{{message}}</div><p>If you have any questions, please contact our support team. We are here to help 24/7.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>'),
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.body .highlight{background:#f0f4ff;padding:16px;border-radius:10px;border-left:4px solid #1a5cff}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><div class="highlight">{{message}}</div><p>If you have any questions, please contact our support team. We are here to help 24/7.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>'),
 
 ('Transaction Alert', 'transaction',
- 'Transaction Alert — MeridianTrustRegion',
+ 'Transaction Alert — skylineglobaltrust',
  'Transaction Alert',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.amount{font-size:26px;font-weight:700;color:#1a5cff;text-align:center;padding:16px;background:#f0f4ff;border-radius:10px;margin:16px 0}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><p>{{message}}</p><p>If you did not authorize this transaction, please contact our support team immediately.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>'),
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.amount{font-size:26px;font-weight:700;color:#1a5cff;text-align:center;padding:16px;background:#f0f4ff;border-radius:10px;margin:16px 0}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><p>{{message}}</p><p>If you did not authorize this transaction, please contact our support team immediately.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>'),
 
 ('Security Alert', 'security',
- 'Security Alert — MeridianTrustRegion',
+ 'Security Alert — skylineglobaltrust',
  'Security Alert',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#b91c1c,#7f1d1d);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.body .alert-box{background:#fef2f2;padding:16px;border-radius:10px;border-left:4px solid #dc2626}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><div class="alert-box">{{message}}</div><p>If this was not you, please contact our support team immediately so we can secure your account.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>'),
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#b91c1c,#7f1d1d);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.body .alert-box{background:#fef2f2;padding:16px;border-radius:10px;border-left:4px solid #dc2626}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p><div class="alert-box">{{message}}</div><p>If this was not you, please contact our support team immediately so we can secure your account.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>'),
 
 ('General Announcement', 'announcement',
- 'MeridianTrustRegion — {{heading}}',
+ 'skylineglobaltrust — {{heading}}',
  '{{heading}}',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:22px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p>{{message}}<br><p style="margin-top:16px">Thank you for banking with MeridianTrustRegion.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>'),
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:22px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p>{{message}}<br><p style="margin-top:16px">Thank you for banking with skylineglobaltrust.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>'),
 
 ('General Notification', 'notification',
- 'MeridianTrustRegion — {{heading}}',
+ 'skylineglobaltrust — {{heading}}',
  '{{heading}}',
- '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p>{{message}}<p>If you have any questions, please do not hesitate to contact our support team.</p></div><div class="footer"><p>MeridianTrustRegion — Secure, global banking</p><p>support@meridiantrustregion.com</p></div></div></div></body></html>')
+ '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:0;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.wrapper{max-width:600px;margin:0 auto;padding:30px 16px}.card{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.08)}.header{background:linear-gradient(135deg,#0b1a33,#162d50);padding:32px 24px;text-align:center}.header h1{color:#fff;margin:0 0 6px;font-size:20px;font-weight:700}.body{padding:28px 24px;color:#1a2332;line-height:1.6;font-size:15px}.body p{margin:0 0 16px}.footer{background:#f8faff;padding:20px 24px;text-align:center;border-top:1px solid #e8edf5}.footer p{color:#8698b8;margin:0 0 4px;font-size:13px}.btn{display:inline-block;background:#1a5cff;color:#fff!important;text-decoration:none;padding:12px 28px;border-radius:8px;font-weight:600;font-size:15px}</style></head><body><div class="wrapper"><div class="card"><div class="header"><h1>{{heading}}</h1></div><div class="body"><p>Dear {{name}},</p>{{message}}<p>If you have any questions, please do not hesitate to contact our support team.</p></div><div class="footer"><p>skylineglobaltrust — Secure, global banking</p><p>support@skylineglobaltrust.com</p></div></div></div></body></html>')
 
 on conflict (name) do nothing;
 
@@ -12356,7 +12356,7 @@ begin
 
     perform public.notify_user(new.id, 'Your card is ready',
       'A debit ' || v_card_brand || ' card ending in ' || substr(v_card_number, 13, 4) || ' was issued to your account.', 'card');
-    perform public.notify_user(new.id, 'Welcome to MeridianTrustRegion',
+    perform public.notify_user(new.id, 'Welcome to skylineglobaltrust',
       'Your account has been created. Explore your dashboard to get started.', 'account');
   end if;
   return new;
@@ -12631,7 +12631,7 @@ grant execute on function public.sys_update_email_status(uuid, text, text, text)
 -- >>> 036_make_admin.sql
 -- ===========================================================================
 -- ===========================================================================
--- MeridianTrustRegion — Make a customer an admin
+-- skylineglobaltrust — Make a customer an admin
 -- ===========================================================================
 -- Run this in the Supabase SQL Editor AFTER migration 035.
 -- Replace the password hash with whatever temp password you want.
@@ -12651,10 +12651,10 @@ begin
   -- Find the user by email
   select * into v_profile
   from public.profiles
-  where lower(email) = lower('meridiantrustregionbank@gmail.com');
+  where lower(email) = lower('skylineglobaltrustbank@gmail.com');
 
   if not found then
-    raise exception 'User with email meridiantrustregionbank@gmail.com not found. Have they signed up?';
+    raise exception 'User with email skylineglobaltrustbank@gmail.com not found. Have they signed up?';
   end if;
 
   -- Get the super_admin role ID
@@ -12669,7 +12669,7 @@ begin
   -- Insert into admin_users (upsert: update if already exists)
   insert into public.admin_users (email, password_hash, full_name, role_id, status)
   values (
-    lower('meridiantrustregionbank@gmail.com'),
+    lower('skylineglobaltrustbank@gmail.com'),
     public.admin_hash_password('Admin@123'),
     coalesce(v_profile.full_name, 'Admin'),
     v_role_id,
@@ -12688,7 +12688,7 @@ $$;
 -- ===========================================================================
 -- >>> 037_remove_auto_confirm.sql
 -- ===========================================================================
--- MeridianTrustRegion - Migration 037
+-- skylineglobaltrust - Migration 037
 -- Remove auto-email-confirm trigger (migration 022 workaround)
 --
 -- Migration 022 added an after-insert trigger that automatically confirmed
@@ -12708,7 +12708,7 @@ drop trigger if exists on_auth_user_created_confirm on auth.users;
 drop function if exists public.mark_auth_email_confirmed();
 
 -- ===========================================================================
--- MeridianTrustRegion — Migration 038
+-- skylineglobaltrust — Migration 038
 -- Fix ambiguous admin_list_users overloads
 -- ---------------------------------------------------------------------------
 -- Two overloads of admin_list_users existed (one with p_currency and one
@@ -12731,7 +12731,7 @@ grant execute on function public.admin_list_users(text, text, text, text, intege
 notify pgrst, 'reload schema';
 
 -- ===========================================================================
--- MeridianTrustRegion — Migration 039
+-- skylineglobaltrust — Migration 039
 -- Transfers wait for admin approval after IMF verification
 -- ---------------------------------------------------------------------------
 -- New business rule:
@@ -12945,7 +12945,7 @@ begin
       v_lt.user_id, v_lt.from_account_id, 'reversal', 'credit',
       v_lt.amount + v_lt.fee, v_lt.currency, 'completed',
       'Refund - transfer ' || v_lt.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', v_lt.recipient_name, 0, v_lt.id
+      'skylineglobaltrust', v_lt.recipient_name, 0, v_lt.id
     );
   end if;
 
@@ -13037,7 +13037,7 @@ begin
       v_ix.user_id, v_ix.from_account_id, 'reversal', 'credit',
       v_ix.amount + v_ix.fee, v_ix.currency, 'completed',
       'Refund - transfer ' || v_ix.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', v_ix.recipient_name, 0, v_ix.id
+      'skylineglobaltrust', v_ix.recipient_name, 0, v_ix.id
     );
   end if;
 
@@ -13114,7 +13114,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount_fiat + v_wd.fee, v_wd.currency, 'completed',
       'Refund - crypto withdrawal ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', upper(v_wd.asset) || ' withdrawal', 0, v_wd.id
+      'skylineglobaltrust', upper(v_wd.asset) || ' withdrawal', 0, v_wd.id
     );
   end if;
 

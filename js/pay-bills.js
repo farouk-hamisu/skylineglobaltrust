@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Pay Bills module
+// skylineglobaltrust — Pay Bills module
 (async function () {
   await AppShell.init({ title: 'Pay Bills' });
   const user = Auth.user;

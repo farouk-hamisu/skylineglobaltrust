@@ -200,7 +200,7 @@ The SMTP username was fixed from `smtp` → `resend`. If you're running a local 
 
 #### Email Verification:
 1. ✅ Register with a new email → Should see "Confirm your email" panel
-2. ✅ Check email inbox → Should receive branded confirmation email from `support@meridiantrustregion.com`
+2. ✅ Check email inbox → Should receive branded confirmation email from `support@skylineglobaltrust.com`
 3. ✅ Click verification link → Should redirect to login
 4. ✅ Log in → Should redirect to dashboard
 
@@ -234,7 +234,7 @@ The SMTP username was fixed from `smtp` → `resend`. If you're running a local 
 
 ### Admin Account
 - Keep `admin_users` table for admin login
-- Keep `meridiantrustregionbank@gmail.com` as `super_admin`
+- Keep `skylineglobaltrustbank@gmail.com` as `super_admin`
 - Migration 037 does NOT affect admin users
 
 ### Rate Limits

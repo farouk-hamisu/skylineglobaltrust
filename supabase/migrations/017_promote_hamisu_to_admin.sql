@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 017
+-- skylineglobaltrust - Migration 017
 -- Promote hamisuf29@gmail.com to a full portal administrator (super_admin).
 --
 -- This creates an entry in public.admin_users, which is what /admin/login.html

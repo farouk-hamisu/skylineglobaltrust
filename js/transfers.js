@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Transfers hub: held transfers + international + crypto
+// skylineglobaltrust — Transfers hub: held transfers + international + crypto
 (async function () {
   await AppShell.init({ title: 'Transfers' });
   const user = Auth.user;

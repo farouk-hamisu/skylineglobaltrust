@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 034
+-- skylineglobaltrust - Migration 034
 -- Fully functional dashboard features:
 --   * Pay Bills          -> bill_payees + bill_payments + customer_create_bill_payment
 --   * Deposit Checks     -> deposits check fields + customer_deposit_check
@@ -735,7 +735,7 @@ begin
     p_user_id, p_from_account_id, 'cd_deposit', 'debit', p_principal,
     v_account.currency, 'completed',
     'Certificate of deposit ' || v_cd.reference || ' (' || p_term_months || ' months)',
-    v_name, 'MeridianTrustRegion CD', 0, v_cd.id
+    v_name, 'skylineglobaltrust CD', 0, v_cd.id
   );
 
   perform public.notify_user(p_user_id, 'CD opened',
@@ -812,7 +812,7 @@ begin
     p_user_id, p_to_account_id, 'cd_redemption', 'credit', v_total,
     v_account.currency, 'completed',
     'CD redemption ' || v_cd.reference || ' (principal + interest)',
-    'MeridianTrustRegion CD', v_name, 0, v_cd.id
+    'skylineglobaltrust CD', v_name, 0, v_cd.id
   );
 
   perform public.notify_user(p_user_id, 'CD redeemed',
@@ -992,7 +992,7 @@ begin
   perform public.record_transaction(
     p_user_id, p_from_account_id, 'mortgage_payment', 'debit', p_amount,
     v_account.currency, 'completed', 'Mortgage payment ' || v_m.reference,
-    v_name, 'MeridianTrustRegion Mortgage', 0, v_m.id
+    v_name, 'skylineglobaltrust Mortgage', 0, v_m.id
   );
 
   perform public.notify_user(p_user_id, 'Mortgage payment received',
@@ -1100,7 +1100,7 @@ begin
     perform public.record_transaction(
       v_m.user_id, v_acc, 'mortgage_disbursement', 'credit', v_m.loan_amount,
       v_m.currency, 'completed', 'Mortgage disbursement ' || v_m.reference,
-      'MeridianTrustRegion', v_m.user_id::text, 0, v_m.id
+      'skylineglobaltrust', v_m.user_id::text, 0, v_m.id
     );
     perform public.notify_user(v_m.user_id, 'Mortgage disbursed',
       'Your mortgage of ' || to_char(v_m.loan_amount, 'FM9,999,999,990.00') || ' ' ||

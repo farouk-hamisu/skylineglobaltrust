@@ -1,5 +1,5 @@
 -- ===========================================================================
--- MeridianTrustRegion — Migration 038
+-- skylineglobaltrust — Migration 038
 -- Fix ambiguous admin_list_users overloads
 -- ---------------------------------------------------------------------------
 -- Two overloads of admin_list_users existed (one with p_currency and one

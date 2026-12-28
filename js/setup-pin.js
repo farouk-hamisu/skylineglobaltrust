@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Security PIN setup / change for existing accounts.
+// skylineglobaltrust — Security PIN setup / change for existing accounts.
 (function () {
   'use strict';
 

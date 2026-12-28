@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin customer detail module
+// skylineglobaltrust — Admin customer detail module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

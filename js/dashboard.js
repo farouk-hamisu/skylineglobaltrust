@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Customer dashboard module
+// skylineglobaltrust — Customer dashboard module
 (async function () {
   const profile = await AppShell.init({ title: 'Dashboard' });
   if (!profile) return;

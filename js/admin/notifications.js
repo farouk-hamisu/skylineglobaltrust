@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin notifications module
+// skylineglobaltrust — Admin notifications module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

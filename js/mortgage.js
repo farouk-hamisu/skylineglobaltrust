@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Mortgage module
+// skylineglobaltrust — Mortgage module
 (async function () {
   await AppShell.init({ title: 'Mortgage' });
   const user = Auth.user;

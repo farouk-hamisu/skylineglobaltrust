@@ -1,4 +1,4 @@
-// MeridianTrustRegion — App shell: sidebar, header, notifications, active states, mobile nav.
+// skylineglobaltrust — App shell: sidebar, header, notifications, active states, mobile nav.
 
 const NAV_GROUPS = [
   {
@@ -141,7 +141,7 @@ const AppShell = {
     }).join('');
 
     return '<aside class="sidebar" id="sidebar">' +
-      '<div class="brand"><img src="assets/logos/logo.svg" alt="MeridianTrustRegion"><span class="brand-text">MeridianTrust<span>Region</span></span></div>' +
+      '<div class="brand"><img src="assets/logos/logo.svg" alt="skylineglobaltrust"><span class="brand-text">skyline<span>globaltrust</span></span></div>' +
       '<nav class="side-nav">' + groups +
       '<div class="nav-label">Account</div>' +
       '<a href="profile.html" class="' + (current === 'profile.html' ? 'active' : '') + '"><span class="icon">' + ICONS.profile + '</span><span>Profile</span></a>' +
@@ -149,7 +149,7 @@ const AppShell = {
       '<a href="notifications.html" class="' + (current === 'notifications.html' ? 'active' : '') + '"><span class="icon">' + ICONS.bell + '</span><span>Notifications</span></a>' +
       '<a href="#" id="nav-logout"><span class="icon">' + ICONS.logout + '</span><span>Log Out</span></a>' +
       '</nav>' +
-      '<div class="sidebar-foot">MeridianTrustRegion<br>&copy; ' + new Date().getFullYear() + ' All rights reserved.</div>' +
+      '<div class="sidebar-foot">skylineglobaltrust<br>&copy; ' + new Date().getFullYear() + ' All rights reserved.</div>' +
       '</aside>';
   },
 

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 009
+-- skylineglobaltrust - Migration 009
 -- Profile extras + storage bucket for avatars
 
 alter table public.profiles

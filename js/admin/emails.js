@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin Email Management
+// skylineglobaltrust — Admin Email Management
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

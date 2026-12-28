@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Deposit Checks module
+// skylineglobaltrust — Deposit Checks module
 (async function () {
   await AppShell.init({ title: 'Deposit Checks' });
   const user = Auth.user;

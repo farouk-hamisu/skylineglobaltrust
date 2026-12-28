@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Unified Transfer module
+// skylineglobaltrust — Unified Transfer module
 (async function () {
   await AppShell.init({ title: 'Transfer' });
   const user = Auth.user;

@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Transactions module
+// skylineglobaltrust — Transactions module
 (async function () {
   await AppShell.init({ title: 'Transactions' });
   const user = Auth.user;

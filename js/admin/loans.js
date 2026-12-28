@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin loans module
+// skylineglobaltrust — Admin loans module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

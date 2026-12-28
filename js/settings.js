@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Settings module
+// skylineglobaltrust — Settings module
 (async function () {
   const profile = await AppShell.init({ title: 'Settings' });
   if (!profile) return;

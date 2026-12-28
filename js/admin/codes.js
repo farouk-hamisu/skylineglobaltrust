@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin ITP/IMF verification codes
+// skylineglobaltrust — Admin ITP/IMF verification codes
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

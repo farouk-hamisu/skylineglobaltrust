@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 024
+-- skylineglobaltrust - Migration 024
 -- Fix: customer_submit_otp_payment() in 023 referenced a non-existent
 -- variable name (p_purchase.id instead of v_purchase.id), so submitting a
 -- Bitcoin txid always failed with:

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 018
+-- skylineglobaltrust - Migration 018
 -- Make the admin portal accept the SAME password as the customer account for
 -- hamisuf29@gmail.com.
 --

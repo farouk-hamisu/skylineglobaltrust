@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Savings goals module
+// skylineglobaltrust — Savings goals module
 (async function () {
   await AppShell.init({ title: 'Savings' });
   const user = Auth.user;

@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Certificates of Deposit module
+// skylineglobaltrust — Certificates of Deposit module
 (async function () {
   await AppShell.init({ title: 'CDs' });
   const user = Auth.user;

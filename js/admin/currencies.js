@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Admin currencies & user currency management module
+// skylineglobaltrust — Admin currencies & user currency management module
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;

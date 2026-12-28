@@ -1,6 +1,6 @@
-# MeridianTrustRegion security contact
-Contact: mailto:security@meridiantrustregion.com
-Contact: https://meridiantrustregion.com/contact.html
+# skylineglobaltrust security contact
+Contact: mailto:security@skylineglobaltrust.com
+Contact: https://skylineglobaltrust.com/contact.html
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
-Canonical: https://meridiantrustregion.com/.well-known/security.txt
+Canonical: https://skylineglobaltrust.com/.well-known/security.txt

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 037
+-- skylineglobaltrust - Migration 037
 -- Remove auto-email-confirm trigger (migration 022 workaround)
 --
 -- Migration 022 added an after-insert trigger that automatically confirmed

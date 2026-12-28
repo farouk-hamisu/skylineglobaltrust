@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Snapshot: a real, computed monthly money summary
+// skylineglobaltrust — Snapshot: a real, computed monthly money summary
 (async function () {
   await AppShell.init({ title: 'Snapshot' });
   const user = Auth.user;

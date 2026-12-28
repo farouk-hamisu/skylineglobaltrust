@@ -11,4 +11,4 @@ Disallow: /deposits.html
 Disallow: /settings.html
 Disallow: /profile.html
 
-Sitemap: https://meridiantrustregion.com/sitemap.xml
+Sitemap: https://skylineglobaltrust.com/sitemap.xml

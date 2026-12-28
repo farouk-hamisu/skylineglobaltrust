@@ -1,4 +1,4 @@
-# MeridianTrustRegion — Online Banking Platform
+# skylineglobaltrust — Online Banking Platform
 
 A full-featured online banking platform built with **vanilla HTML, CSS, and JavaScript** on the frontend and **Supabase** (PostgreSQL + Auth + Row Level Security) on the backend. No frontend frameworks, no build step.
 
@@ -72,8 +72,8 @@ const APP_CONFIG = {
 
 | Role | Email | Password |
 |------|-------|----------|
-| Customer | `demo@meridiantrustregion.com` | `Demo@1234` |
-| Admin | `admin@meridiantrustregion.com` | `Admin@123` |
+| Customer | `demo@skylineglobaltrust.com` | `Demo@1234` |
+| Admin | `admin@skylineglobaltrust.com` | `Admin@123` |
 
 The seed creates a demo customer with checking/savings/EUR accounts, transactions, cards, deposits, swaps, loans, and notifications.
 
@@ -114,5 +114,5 @@ The following migrations modify data on **existing** databases and require manua
 - `033_transaction_codes_itp_imf.sql` — introduces the ITP/IMF transaction-code system (hashed, single-use, expiring, revocable codes) and redefines every money-movement RPC so transfers/withdrawals are created in `awaiting_imf_verification` with funds held, then finalised only after a valid IMF code. Existing transfers are unaffected; new transfers require an admin-issued ITP then IMF. Additive schema plus function replacements; run on existing DBs after review.
 - `034_dashboard_features.sql` — adds bill payments, mobile cheque deposits, snapshots, savings goals, certificates of deposit, and mortgages (tables, RLS, customer RPCs, admin mortgage review, notification-type extension, default mortgage rate). Additive only; safe to run on any environment.
 
-**Disclosure:** MeridianTrustRegion is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured. Regulatory/insurance claims have been removed from the UI.
+**Disclosure:** skylineglobaltrust is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured. Regulatory/insurance claims have been removed from the UI.
 

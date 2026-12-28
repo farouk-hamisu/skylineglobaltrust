@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Minimal canvas chart helpers (line + bar + doughnut). No dependencies.
+// skylineglobaltrust — Minimal canvas chart helpers (line + bar + doughnut). No dependencies.
 (function (global) {
   'use strict';
 

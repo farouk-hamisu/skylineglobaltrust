@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 031
+-- skylineglobaltrust - Migration 031
 -- Removes fabricated customer-specific transaction histories that were seeded
 -- by the old demo migrations (020 and 029). Those seeds have been moved out of
 -- the production migration path into supabase/demo/ and MUST NOT be applied to

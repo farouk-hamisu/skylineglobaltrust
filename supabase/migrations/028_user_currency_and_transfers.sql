@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 028
+-- skylineglobaltrust - Migration 028
 -- User-Specific Currency Management and Unified Transfer Terminology.
 --
 -- 1. Currencies & Exchange Rates:
@@ -387,7 +387,7 @@ begin
     p_user_id, v_wd.from_account_id, 'reversal', 'credit',
     v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
     'Refund - cancelled transfer ' || v_wd.reference,
-    'MeridianTrustRegion', coalesce(v_sender, 'Customer'), 0, v_wd.id
+    'skylineglobaltrust', coalesce(v_sender, 'Customer'), 0, v_wd.id
   );
   perform public.notify_user(
     p_user_id, 'Transfer cancelled',
@@ -469,7 +469,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
       'Refund - transfer ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', coalesce(v_user_name, 'Customer'), 0, v_wd.id
+      'skylineglobaltrust', coalesce(v_user_name, 'Customer'), 0, v_wd.id
     );
   end if;
 

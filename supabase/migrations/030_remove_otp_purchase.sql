@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 030
+-- skylineglobaltrust - Migration 030
 -- Removes the paid "OTP purchase" flow (Bitcoin-denominated verification code
 -- sales) from the backend, while KEEPING the legitimate security features:
 --   * 4-digit security PIN on all money movement

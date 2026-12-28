@@ -1,4 +1,4 @@
-// MeridianTrustRegion — Public website shell (shared header/footer)
+// skylineglobaltrust — Public website shell (shared header/footer)
 
 const SITE_NAV = [
   { label: 'Home', href: 'index.html' },
@@ -18,7 +18,7 @@ function renderSiteShell() {
   if (header) {
     header.innerHTML =
       '<div class="container">' +
-        '<a class="brand" href="index.html"><img src="assets/logos/logo.svg" alt="MeridianTrustRegion"><span class="brand-text">MeridianTrust<span>Region</span></span></a>' +
+        '<a class="brand" href="index.html"><img src="assets/logos/logo.svg" alt="skylineglobaltrust"><span class="brand-text">skyline<span>globaltrust</span></span></a>' +
         '<button class="nav-toggle" id="nav-toggle" aria-label="Menu">' + icon('menu') + '</button>' +
         '<nav class="site-nav" id="site-nav">' +
           SITE_NAV.map(function (n) {
@@ -41,14 +41,14 @@ function renderSiteShell() {
     footer.innerHTML =
       '<div class="container">' +
         '<div class="foot-grid">' +
-          '<div><div class="footer-brand"><a class="brand" href="index.html"><img src="assets/logos/logo.svg" alt="MeridianTrustRegion"><span class="brand-text">MeridianTrust<span>Region</span></span></a></div>' +
+          '<div><div class="footer-brand"><a class="brand" href="index.html"><img src="assets/logos/logo.svg" alt="skylineglobaltrust"><span class="brand-text">skyline<span>globaltrust</span></span></a></div>' +
           '<p style="margin-top:14px;font-size:14px">A modern digital banking platform built for speed, security and trust. Banking made effortless.</p>' +
-          '<p class="text-sm" style="margin-top:10px"><strong>Support</strong><br><a href="contact.html">Contact our team</a><br>support@meridiantrustregion.com</p></div>' +
+          '<p class="text-sm" style="margin-top:10px"><strong>Support</strong><br><a href="contact.html">Contact our team</a><br>support@skylineglobaltrust.com</p></div>' +
           '<div><h4>Company</h4><a href="about.html">About Us</a><a href="contact.html">Contact</a><a href="security.html">Security</a><a href="services.html">Services</a></div>' +
           '<div><h4>Products</h4><a href="accounts.html">Accounts</a><a href="cards-info.html">Cards</a><a href="loans-info.html">Loans</a><a href="transfers-info.html">Transfers</a><a href="currency-exchange.html">Currency Exchange</a><a href="mobile-app.html">Mobile App</a><a href="business.html">Business Banking</a></div>' +
           '<div><h4>Online Banking</h4><a href="login.html">Customer Login</a><a href="register.html">Open an Account</a><a href="forgot-password.html">Forgot Password</a></div>' +
         '</div>' +
-        '<div class="foot-bottom"><span>&copy; ' + new Date().getFullYear() + ' MeridianTrustRegion. All rights reserved.</span><span>MeridianTrustRegion is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured.</span></div>' +
+        '<div class="foot-bottom"><span>&copy; ' + new Date().getFullYear() + ' skylineglobaltrust. All rights reserved.</span><span>skylineglobaltrust is a financial technology platform, not a chartered bank. Deposits are not FDIC- or NCUA-insured.</span></div>' +
       '</div>';
   }
 }

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 021
+-- skylineglobaltrust - Migration 021
 -- Per-user display currency.
 --
 -- profiles.display_currency is the currency the platform shows this user's

@@ -1,4 +1,4 @@
--- MeridianTrustRegion - Migration 027
+-- skylineglobaltrust - Migration 027
 -- Unified Withdraw Funds system: one customer flow for local and international
 -- withdrawals across 9 payout methods (USDT, BTC, PayPal, Cash App, Wire,
 -- Wise, Payoneer, Skrill, Stripe), with server-side OTP enforcement for every
@@ -571,7 +571,7 @@ begin
     p_user_id, v_wd.from_account_id, 'reversal', 'credit',
     v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
     'Refund - cancelled withdrawal ' || v_wd.reference,
-    'MeridianTrustRegion', coalesce(v_sender, 'Customer'), 0, v_wd.id
+    'skylineglobaltrust', coalesce(v_sender, 'Customer'), 0, v_wd.id
   );
   perform public.notify_user(
     p_user_id, 'Withdrawal cancelled',
@@ -677,7 +677,7 @@ begin
       v_wd.user_id, v_wd.from_account_id, 'reversal', 'credit',
       v_wd.amount + v_wd.fee, v_wd.currency, 'completed',
       'Refund - withdrawal ' || v_wd.reference || ' (' || p_status || ')',
-      'MeridianTrustRegion', coalesce(v_user_name, 'Customer'), 0, v_wd.id
+      'skylineglobaltrust', coalesce(v_user_name, 'Customer'), 0, v_wd.id
     );
   end if;
 
