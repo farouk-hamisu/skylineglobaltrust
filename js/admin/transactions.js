@@ -235,7 +235,7 @@
           p_type: document.getElementById('t-type').value,
           p_direction: document.getElementById('t-direction').value,
           p_amount: amount,
-          // Currency is auto-detected from the account in the backend
+          p_currency: acc.rows[0].currency,
           p_description: document.getElementById('t-desc').value.trim() || null
         });
         UI.toast('Transaction created.', 'success');
