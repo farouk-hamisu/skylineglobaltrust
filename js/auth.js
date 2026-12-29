@@ -75,7 +75,7 @@ const Auth = {
 
   async resetPassword(email) {
     const { data, error } = await SB.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://www.skylineglobaltrust.com/reset-password.html'
+      redirectTo: 'https://www.skylineglobaltrust.top/reset-password.html'
     });
     if (error) throw new Error(error.message);
     return data;

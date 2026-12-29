@@ -72,8 +72,8 @@ const APP_CONFIG = {
 
 | Role | Email | Password |
 |------|-------|----------|
-| Customer | `demo@skylineglobaltrust.com` | `Demo@1234` |
-| Admin | `admin@skylineglobaltrust.com` | `Admin@123` |
+| Customer | `demo@skylineglobaltrust.top` | `Demo@1234` |
+| Admin | `admin@skylineglobaltrust.top` | `Admin@123` |
 
 The seed creates a demo customer with checking/savings/EUR accounts, transactions, cards, deposits, swaps, loans, and notifications.
 

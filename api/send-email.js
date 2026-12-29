@@ -9,7 +9,7 @@
 //   SUPABASE_SERVICE_ROLE_KEY  — Supabase service_role key (server-side only)
 //   RESEND_API_KEY             — Resend API key (server-side only)
 //   RESEND_FROM_EMAIL          — optional verified sender, e.g.
-//                                "skylineglobaltrust <support@skylineglobaltrust.com>"
+//                                "skylineglobaltrust <support@skylineglobaltrust.top>"
 //
 // POST /api/send-email
 // Body: { admin_token, outbound_id, user_email, subject, body_html, user_name }
@@ -20,7 +20,7 @@
 
 const RESEND_API = 'https://api.resend.com/emails';
 const DEFAULT_SUPABASE_URL = 'https://tqiemcuikhkqaikamrud.supabase.co';
-const DEFAULT_FROM = 'skylineglobaltrust <support@skylineglobaltrust.com>';
+const DEFAULT_FROM = 'skylineglobaltrust <support@skylineglobaltrust.top>';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_SUBJECT = 200;
@@ -286,7 +286,7 @@ function buildEmailHtml(subject, bodyHtml, userName) {
     + '<div class="body">\n<p>Dear ' + escapeHtml(name) + ',</p>\n'
     + html
     + '\n<p>If you have any questions, please contact our support team.</p>\n</div>\n'
-    + '<div class="footer">\n<p>skylineglobaltrust — Secure, global banking</p>\n<p>support@skylineglobaltrust.com</p>\n</div>\n</div>\n</div>\n</body>\n</html>';
+    + '<div class="footer">\n<p>skylineglobaltrust — Secure, global banking</p>\n<p>support@skylineglobaltrust.top</p>\n</div>\n</div>\n</div>\n</body>\n</html>';
 }
 
 function escapeHtml(str) {

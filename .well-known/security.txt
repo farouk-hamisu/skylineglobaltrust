@@ -1,6 +1,6 @@
 # skylineglobaltrust security contact
-Contact: mailto:security@skylineglobaltrust.com
-Contact: https://skylineglobaltrust.com/contact.html
+Contact: mailto:security@skylineglobaltrust.top
+Contact: https://skylineglobaltrust.top/contact.html
 Expires: 2027-12-31T23:59:59.000Z
 Preferred-Languages: en
-Canonical: https://skylineglobaltrust.com/.well-known/security.txt
+Canonical: https://skylineglobaltrust.top/.well-known/security.txt
