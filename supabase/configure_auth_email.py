@@ -195,11 +195,12 @@ def build_payload(access_token, resend_api_key):
         'site_url': SITE_URL,
         'uri_allow_list': URI_ALLOW_LIST,
         'smtp_host': 'smtp.resend.com',
-        'smtp_port': 465,
+        'smtp_port': '465',
         'smtp_user': 'resend',
         'smtp_pass': resend_api_key,
         'smtp_admin_email': SUPPORT,
         'smtp_sender_name': BRAND,
+        'rate_limit_email_sent': 30,
         'mailer_autoconfirm': False,
     }
     for key, content in TEMPLATES.items():
@@ -231,7 +232,8 @@ def main():
 
     print('Auth email configuration applied:')
     for key in ('site_url', 'uri_allow_list', 'smtp_host', 'smtp_port', 'smtp_user',
-                'smtp_admin_email', 'smtp_sender_name', 'mailer_autoconfirm'):
+                'smtp_admin_email', 'smtp_sender_name', 'rate_limit_email_sent',
+                'mailer_autoconfirm'):
         print(f'  {key} = {result.get(key)!r}')
     print(f"  smtp_pass = {'<set>' if result.get('smtp_pass') else '<missing>'}")
     for key in SUBJECTS:

@@ -103,6 +103,7 @@ Then visit `http://localhost:8000`. App shell pages require an authenticated Sup
 - **SRI / pinned deps** — every page loads `@supabase/supabase-js@2.46.1` from jsDelivr with a SHA-384 integrity hash (`crossorigin="anonymous"`).
 - **`robots.txt`** / **`.well-known/security.txt`** — crawler rules and a security contact.
 - **Contact form** — submits to `public.contact_messages` (insert-only for anon/authenticated; staff read via service role). Migration `032_contact_messages.sql` must be applied for it to work.
+- **Email delivery** — Supabase Auth sends through Resend SMTP (`smtp.resend.com:465`, user `resend`, sender `skylineglobaltrust <support@skylineglobaltrust.top>`). Branded auth/security templates and SMTP settings can be re-applied with `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... python3 supabase/configure_auth_email.py`. The admin email API (`/api/send-email`) requires `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, and `RESEND_FROM_EMAIL` in Vercel.
 
 ## Manual DB approval / external verification
 
