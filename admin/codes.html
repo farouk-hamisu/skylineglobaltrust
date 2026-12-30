@@ -38,7 +38,7 @@
   </div>
   <div id="page-root">
     <div class="card mb-3">
-      <div class="card-header"><div><h3 class="card-title">Issue a verification code</h3><div class="card-subtitle">ITP unlocks a transfer; IMF completes it</div></div></div>
+      <div class="card-header"><div><h3 class="card-title">Issue a verification code</h3><div class="card-subtitle">Generate and issue any transfer or transaction code to a customer. ITP unlocks a transfer; IMF completes it.</div></div></div>
       <div class="form-grid">
         <div class="field"><label>Find customer</label><input type="search" class="input" id="issue-search" placeholder="Search name or email..."></div>
         <div class="field"><label>Customer</label><select class="select" id="issue-user"></select></div>
@@ -47,6 +47,7 @@
             <option value="itp">ITP — Internal Transfer Preliminary Code</option>
             <option value="imf">IMF — International Money Financial Code</option>
           </select>
+          <div class="hint" id="issue-type-hint" style="margin-top:4px"></div>
         </div>
         <div class="field"><label>Expires in (minutes)</label><input type="number" class="input" id="issue-ttl" value="60" min="1" max="10080"></div>
         <div class="field"><label>Max attempts</label><input type="number" class="input" id="issue-attempts" value="5" min="1" max="20"></div>
@@ -86,6 +87,6 @@
   <script src="../js/ui.js"></script>
   <script src="../js/supabase.js"></script>
   <script src="../js/admin/auth.js?v=20261201b"></script>
-  <script src="../js/admin/codes.js"></script>
+  <script src="../js/admin/codes.js?v=20261230b"></script>
 </body>
 </html>

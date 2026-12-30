@@ -1,4 +1,4 @@
-// skylineglobaltrust — Admin ITP/IMF verification codes
+// skylineglobaltrust — Admin verification & transaction codes
 (async function () {
   const admin = await AdminAuth.requireAuth();
   if (!admin) return;
@@ -6,7 +6,76 @@
 
   let users = [];
   let codes = [];
+  let codeTypes = [];
   let searchTimer = null;
+
+  const FALLBACK_CODE_TYPES = [
+    { code: 'AAF', name: 'Account administration fee', description: 'A recurring or one-time account-level administration fee charged to the customer.' },
+    { code: 'ACF', name: 'Account fee collected', description: 'An account-level fee that has been debited or collected from the customer.' },
+    { code: 'ASF', name: 'Asset fee', description: 'A fee based on the value of assets held, often a percentage-based management charge.' },
+    { code: 'PAF', name: 'Payment amount fee', description: 'A fee calculated on or tied to a payment amount.' },
+    { code: 'PCF', name: 'Cash advance fee', description: 'A fee charged for a cash advance on a credit or charge card.' },
+    { code: 'COT', name: 'Cost of Transfer', description: 'A fee charged for processing or completing a transfer.' },
+    { code: 'IMF', name: 'International Money Financial Code', description: 'The final verification code required to complete an international transfer or withdrawal.' },
+    { code: 'ITP', name: 'Internal Transfer Preliminary Code', description: 'The preliminary verification code required to initiate a transfer or withdrawal.' },
+    { code: 'CTO', name: 'Cost of Transaction', description: 'A charge associated with processing or completing a transaction.' }
+  ];
+
+  function codeMeta(type) {
+    const key = String(type || '').toUpperCase();
+    return codeTypes.find(function (c) { return String(c.code).toUpperCase() === key; }) ||
+      FALLBACK_CODE_TYPES.find(function (c) { return c.code === key; }) ||
+      { code: key || 'CODE', name: key || 'Code', description: '' };
+  }
+
+  function codeTypeBadge(type) {
+    const key = String(type || '').toLowerCase();
+    const cls = key === 'itp' ? 'badge-info' : key === 'imf' ? 'badge-purple' : 'badge-pending';
+    return '<span class="badge ' + cls + '">' + UI.escapeHtml(String(type || '').toUpperCase()) + '</span>';
+  }
+
+  async function loadCodeTypes() {
+    try {
+      const res = await adminApi('admin_list_transfer_codes', {});
+      const rows = (res && res.rows) || [];
+      codeTypes = rows.length ? rows : FALLBACK_CODE_TYPES.slice();
+    } catch (e) {
+      codeTypes = FALLBACK_CODE_TYPES.slice();
+    }
+    populateCodeTypeSelects();
+  }
+
+  function populateCodeTypeSelects() {
+    const issueSel = document.getElementById('issue-type');
+    const filterSel = document.getElementById('f-type');
+    const issuedPrev = issueSel.value;
+    const filterPrev = filterSel.value;
+
+    issueSel.innerHTML = codeTypes.map(function (c) {
+      return '<option value="' + UI.escapeHtml(String(c.code).toLowerCase()) + '">' +
+        UI.escapeHtml(c.code) + ' — ' + UI.escapeHtml(c.name || c.code) + '</option>';
+    }).join('');
+    if (issuedPrev && codeTypes.some(function (c) { return String(c.code).toLowerCase() === issuedPrev; })) {
+      issueSel.value = issuedPrev;
+    }
+
+    filterSel.innerHTML = '<option value="">All types</option>' + codeTypes.map(function (c) {
+      return '<option value="' + UI.escapeHtml(String(c.code).toLowerCase()) + '">' +
+        UI.escapeHtml(c.code) + ' — ' + UI.escapeHtml(c.name || c.code) + '</option>';
+    }).join('');
+    if (filterPrev && codeTypes.some(function (c) { return String(c.code).toLowerCase() === filterPrev; })) {
+      filterSel.value = filterPrev;
+    }
+    updateTypeHint();
+  }
+
+  function updateTypeHint() {
+    const hint = document.getElementById('issue-type-hint');
+    const sel = document.getElementById('issue-type');
+    if (!hint || !sel) return;
+    const meta = codeMeta(sel.value);
+    hint.textContent = meta.description || '';
+  }
 
   // ---------- customers ----------
   async function loadUsers(search) {
@@ -33,10 +102,14 @@
 
   // ---------- issue ----------
   function showIssuedCode(res) {
+    const meta = codeMeta(res.code_type);
+    const typeLabel = String(res.code_type || meta.code || '').toUpperCase();
+    const name = res.code_name || meta.name || '';
     const modal = UI.openModal(
       '<div class="text-center">' +
         '<div class="xflow-icon is-success">✓</div>' +
-        '<h3 style="margin:0 0 6px">' + (res.code_type === 'itp' ? 'ITP' : 'IMF') + ' code issued</h3>' +
+        '<h3 style="margin:0 0 6px">' + UI.escapeHtml(typeLabel) + ' code issued</h3>' +
+        (name ? '<div class="text-sm text-muted" style="margin-bottom:6px">' + UI.escapeHtml(name) + '</div>' : '') +
         '<p class="text-muted" style="margin:0 0 12px">Share this code securely with the customer. It will not be shown again.</p>' +
         '<div class="xflow-codebox" style="justify-content:center">' +
           '<input type="text" class="input" id="issued-code" readonly value="' + UI.escapeHtml(res.code) + '" ' +
@@ -44,6 +117,7 @@
         '</div>' +
         '<div class="detail-grid" style="text-align:left;margin-top:16px">' +
           '<div class="detail-item"><div class="k">Customer</div><div class="v">' + UI.escapeHtml(res.user_email || '') + '</div></div>' +
+          '<div class="detail-item"><div class="k">Code type</div><div class="v">' + UI.escapeHtml(typeLabel + ' — ' + name) + '</div></div>' +
           '<div class="detail-item"><div class="k">Expires</div><div class="v">' + UI.formatDateTime(res.expires_at) + '</div></div>' +
         '</div>' +
       '</div>',
@@ -129,7 +203,7 @@
         const st = codeStatus(c);
         return '<tr>' +
           '<td data-label="Customer"><span class="cell-main">' + UI.escapeHtml(c.user_name || '') + '</span><div class="cell-sub">' + UI.escapeHtml(c.user_email || '') + '</div></td>' +
-          '<td data-label="Type"><span class="badge ' + (c.code_type === 'itp' ? 'badge-info' : 'badge-purple') + '">' + c.code_type.toUpperCase() + '</span></td>' +
+          '<td data-label="Type">' + codeTypeBadge(c.code_type) + '<div class="cell-sub">' + UI.escapeHtml(c.code_name || codeMeta(c.code_type).name || '') + '</div></td>' +
           '<td data-label="Code">' + UI.escapeHtml(c.code_prefix || '') + '</td>' +
           '<td data-label="Status">' + UI.badge(st) + '</td>' +
           '<td data-label="Attempts">' + c.attempts + ' / ' + c.max_attempts + '</td>' +
@@ -228,6 +302,7 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(loadCodes, 300);
   });
+  document.getElementById('issue-type').addEventListener('change', updateTypeHint);
   document.getElementById('f-type').addEventListener('change', loadCodes);
   document.getElementById('f-status').addEventListener('change', loadCodes);
   document.getElementById('btn-refresh').addEventListener('click', function () {
@@ -235,7 +310,7 @@
     loadImfPending();
   });
 
-  await loadUsers('');
+  await Promise.all([loadCodeTypes(), loadUsers('')]);
   await loadCodes();
   await loadImfPending();
   PageLoader.hide();
