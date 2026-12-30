@@ -14,7 +14,7 @@
     document.getElementById('p-address').value = profile.address || '';
     document.getElementById('p-city').value = profile.city || '';
     document.getElementById('p-country').value = profile.country || '';
-    document.getElementById('p-since').textContent = UI.formatDate(profile.created_at);
+    document.getElementById('p-since').textContent = UI.formatDateTime(profile.created_at);
     const curCode = profile.display_currency || 'USD';
     const curSym = (UI.displayCurrency && UI.displayCurrency.symbols && UI.displayCurrency.symbols[curCode]) || '$';
     const curEl = document.getElementById('p-currency');

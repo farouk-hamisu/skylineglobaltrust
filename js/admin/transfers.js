@@ -31,6 +31,28 @@
 
   document.getElementById('f-status').innerHTML = '<option value="">All statuses</option>' + STATUSES.map(function (s) { return '<option value="' + s + '">' + UI.typeLabel(s) + '</option>'; }).join('');
 
+  async function loadTransferCodes() {
+    const card = document.getElementById('transfer-codes-card');
+    const el = document.getElementById('transfer-codes-list');
+    if (!el) return;
+    try {
+      const res = await adminApi('admin_list_transfer_codes', {});
+      const rows = (res && res.rows) || [];
+      if (!rows.length) { if (card) card.style.display = 'none'; return; }
+      el.innerHTML = '<div class="table-wrap"><table class="table mobile-cards">' +
+        '<thead><tr><th>Order</th><th>Code</th><th>Name</th><th>Description</th></tr></thead><tbody>' +
+        rows.map(function (c) {
+          return '<tr><td data-label="Order">' + UI.escapeHtml(c.sort_order) + '</td>' +
+            '<td data-label="Code"><span class="badge badge-info">' + UI.escapeHtml(c.code) + '</span></td>' +
+            '<td data-label="Name"><span class="cell-main">' + UI.escapeHtml(c.name || c.code) + '</span></td>' +
+            '<td data-label="Description" class="text-muted">' + UI.escapeHtml(c.description || '') + '</td></tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    } catch (e) {
+      if (card) card.style.display = 'none';
+    }
+  }
+
   let loadSeq = 0;
   async function load() {
     const seq = ++loadSeq;
@@ -256,6 +278,6 @@
     load();
   });
 
-  await load();
+  await Promise.all([loadTransferCodes(), load()]);
   PageLoader.hide();
 })();

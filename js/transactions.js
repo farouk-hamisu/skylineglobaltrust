@@ -10,6 +10,42 @@
 
   const TYPES = ['deposit', 'withdrawal', 'local_transfer', 'international_transfer', 'currency_swap', 'loan_disbursement', 'loan_repayment', 'fee', 'interest', 'reversal', 'adjustment'];
   const STATUSES = ['pending', 'processing', 'completed', 'failed', 'cancelled', 'reversed'];
+  let TRANSFER_CODES = [];
+  const CODE_MAP = {};
+
+  async function loadTransferCodes() {
+    try {
+      const { data, error } = await SB.from('transfer_codes')
+        .select('code,name,description,sort_order')
+        .eq('is_active', true)
+        .order('sort_order');
+      if (error) throw error;
+      TRANSFER_CODES = data || [];
+    } catch (e) {
+      TRANSFER_CODES = [
+        { code: 'AAF', name: 'Account administration fee', description: 'A recurring or one-time account-level administration fee charged to the customer.' },
+        { code: 'ACF', name: 'Account fee collected', description: 'An account-level fee that has been debited or collected from the customer.' },
+        { code: 'ASF', name: 'Asset fee', description: 'A fee based on the value of assets held, often a percentage-based management charge.' },
+        { code: 'PAF', name: 'Payment amount fee', description: 'A fee calculated on or tied to a payment amount.' },
+        { code: 'PCF', name: 'Cash advance fee', description: 'A fee charged for a cash advance on a credit or charge card.' },
+        { code: 'COT', name: 'Cost of Transfer', description: 'A fee charged for processing or completing a transfer.' },
+        { code: 'IMF', name: 'International Money Financial Code', description: 'The final verification code required to complete an international transfer or withdrawal.' },
+        { code: 'ITP', name: 'Internal Transfer Preliminary Code', description: 'The preliminary verification code required to initiate a transfer or withdrawal.' },
+        { code: 'CTO', name: 'Cost of Transaction', description: 'A charge associated with processing or completing a transaction.' }
+      ];
+    }
+    TRANSFER_CODES.forEach(function (c) { CODE_MAP[c.code] = c; });
+  }
+
+  function codeLabel(code) {
+    const item = CODE_MAP[String(code || '').toUpperCase()];
+    return item ? item.code + ' — ' + (item.name || '') : (code || '');
+  }
+
+  function codeDescription(code) {
+    const item = CODE_MAP[String(code || '').toUpperCase()];
+    return item ? (item.description || '') : '';
+  }
 
   function populateFilters() {
     const typeSel = document.getElementById('f-type');
@@ -39,7 +75,7 @@
 
     try {
       let query = SB.from('transactions').select('*', { count: 'exact' }).eq('user_id', user.id);
-      if (search) query = query.or('reference.ilike.%' + search + '%,recipient.ilike.%' + search + '%,sender.ilike.%' + search + '%,description.ilike.%' + search + '%');
+      if (search) query = query.or('reference.ilike.%' + search + '%,recipient.ilike.%' + search + '%,sender.ilike.%' + search + '%,description.ilike.%' + search + '%,transfer_code.ilike.%' + search + '%');
       if (type) query = query.eq('type', type);
       if (status) query = query.eq('status', status);
       if (from) query = query.gte('created_at', from + 'T00:00:00');
@@ -68,6 +104,7 @@
           '<th class="sortable" data-k="reference">Reference <span class="sort-arrow">↕</span></th>' +
           '<th>Date</th>' +
           '<th>Type</th>' +
+          '<th>Code</th>' +
           '<th>Description</th>' +
           '<th>Counterparty</th>' +
           '<th class="sortable" data-k="amount">Amount <span class="sort-arrow">↕</span></th>' +
@@ -79,7 +116,10 @@
             '<td data-label="Reference"><span class="cell-main">' + UI.escapeHtml(t.reference) + '</span></td>' +
             '<td data-label="Date">' + UI.formatDate(t.created_at) + '</td>' +
             '<td data-label="Type"><span class="cell-main">' + UI.typeLabel(t.type) + '</span></td>' +
-            '<td data-label="Description" class="text-muted">' + UI.escapeHtml(t.description || '—') + '</td>' +
+            '<td data-label="Code">' + (t.transfer_code
+              ? '<span class="badge badge-info" title="' + UI.escapeHtml(codeDescription(t.transfer_code)) + '">' + UI.escapeHtml(t.transfer_code) + '</span>'
+              : '—') + '</td>' +
+            '<td data-label="Description" class="text-muted">' + UI.escapeHtml(t.description || codeDescription(t.transfer_code) || '—') + '</td>' +
             '<td data-label="Counterparty">' + UI.escapeHtml(t.recipient || t.sender || '—') + '</td>' +
             '<td data-label="Amount" class="' + (t.direction === 'credit' ? 'amount-credit' : 'amount-debit') + '">' + (t.direction === 'credit' ? '+' : '-') + UI.money(t.amount, t.currency) + '</td>' +
             '<td data-label="Status">' + UI.badge(t.status) + '</td>' +
@@ -109,6 +149,8 @@
         '<div class="detail-item"><div class="k">Reference</div><div class="v">' + UI.escapeHtml(t.reference) + '</div></div>' +
         '<div class="detail-item"><div class="k">Status</div><div class="v">' + UI.badge(t.status) + '</div></div>' +
         '<div class="detail-item"><div class="k">Type</div><div class="v">' + UI.typeLabel(t.type) + '</div></div>' +
+        '<div class="detail-item"><div class="k">Transfer code</div><div class="v">' + (t.transfer_code ? UI.escapeHtml(codeLabel(t.transfer_code)) : '—') + '</div></div>' +
+        '<div class="detail-item"><div class="k">Code description</div><div class="v">' + UI.escapeHtml(codeDescription(t.transfer_code) || '—') + '</div></div>' +
         '<div class="detail-item"><div class="k">Direction</div><div class="v">' + UI.escapeHtml(t.direction) + '</div></div>' +
         '<div class="detail-item"><div class="k">Amount</div><div class="v">' + UI.money(t.amount, t.currency) + '</div></div>' +
         '<div class="detail-item"><div class="k">Fee</div><div class="v">' + UI.money(t.fee || 0, t.currency) + '</div></div>' +
@@ -156,6 +198,7 @@
   });
 
   populateFilters();
+  await loadTransferCodes();
   await load(1);
   PageLoader.hide();
 })();

@@ -23,6 +23,13 @@
     if (!error && curRows && curRows.length) CURRENCIES = curRows;
   } catch (e) { /* keep fallback */ }
 
+  function toLocalInput(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
   async function load() {
     try {
       data = await adminApi('admin_get_user', { p_user_id: id });
@@ -181,9 +188,45 @@
         '<div class="detail-item"><div class="k">Preferred currency</div><div class="v">' + UI.escapeHtml(p.display_currency || 'USD') + '</div></div>' +
         '<div class="detail-item"><div class="k">Status</div><div class="v">' + UI.badge(p.status) + '</div></div>' +
         '<div class="detail-item"><div class="k">KYC</div><div class="v">' + UI.badge(p.kyc_status) + '</div></div>' +
-        '<div class="detail-item"><div class="k">Member since</div><div class="v">' + UI.formatDateTime(p.created_at) + '</div></div>' +
+        '<div class="detail-item"><div class="k">Account created</div><div class="v">' + UI.formatDateTime(p.created_at) +
+          ' <button class="btn btn-outline btn-xs" data-edit-created>Edit</button></div></div>' +
       '</div></div>';
     return html;
+  }
+
+  function createdModal() {
+    const p = data.profile;
+    const modal = UI.openModal(
+      '<div class="field"><label>Account created date &amp; time</label>' +
+        '<input type="datetime-local" class="input" id="cr-value" value="' + toLocalInput(p.created_at) + '">' +
+        '<div class="hint" style="margin-top:4px">Shown in the admin panel, customer dashboard and profile.</div></div>' +
+        '<div class="form-error" id="cr-error"></div>',
+      { title: 'Edit Account Creation Date', footer: '<button class="btn btn-outline" data-cancel>Cancel</button><button class="btn btn-primary" data-save>Save</button>' }
+    );
+    modal.footer.querySelector('[data-cancel]').addEventListener('click', modal.close);
+    modal.footer.querySelector('[data-save]').addEventListener('click', async function () {
+      const err = document.getElementById('cr-error');
+      err.textContent = '';
+      const btn = this;
+      if (btn.disabled) return;
+      const val = document.getElementById('cr-value').value;
+      if (!val) { err.textContent = 'Account creation date and time is required.'; return; }
+      const when = new Date(val);
+      if (isNaN(when.getTime())) { err.textContent = 'Enter a valid date and time.'; return; }
+      if (when.getTime() > Date.now() + 5 * 60 * 1000) { err.textContent = 'Account creation date cannot be in the future.'; return; }
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
+      try {
+        await adminApi('admin_set_user_created_at', { p_user_id: id, p_created_at: when.toISOString() });
+        UI.toast('Account creation date updated.', 'success');
+        modal.close();
+        load();
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = 'Save';
+        err.textContent = UI.apiErrorMessage(e);
+      }
+    });
   }
 
   function outgoingModal(disable) {
@@ -229,10 +272,11 @@
   function renderTransactions() {
     const rows = data.transactions || [];
     if (!rows.length) return UI.emptyState('No transactions');
-    return '<div class="card"><div class="table-wrap"><table class="table mobile-cards"><thead><tr><th>Reference</th><th>Type</th><th>Direction</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
+    return '<div class="card"><div class="table-wrap"><table class="table mobile-cards"><thead><tr><th>Reference</th><th>Type</th><th>Code</th><th>Direction</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead><tbody>' +
       rows.map(function (t) {
         return '<tr><td data-label="Reference">' + UI.escapeHtml(t.reference) + '</td>' +
           '<td data-label="Type">' + UI.typeLabel(t.type) + '</td>' +
+          '<td data-label="Code">' + (t.transfer_code ? '<span class="badge badge-info">' + UI.escapeHtml(t.transfer_code) + '</span>' : '—') + '</td>' +
           '<td data-label="Direction">' + UI.escapeHtml(t.direction) + '</td>' +
           '<td data-label="Amount" class="' + (t.direction === 'credit' ? 'amount-credit' : 'amount-debit') + '">' + UI.money(t.amount, t.currency) + '</td>' +
           '<td data-label="Status">' + UI.badge(t.status) + '</td>' +
@@ -318,7 +362,9 @@
     const block = e.target.closest('[data-card-block]');
     const disableOut = e.target.closest('[data-outgoing-disable]');
     const enableOut = e.target.closest('[data-outgoing-enable]');
+    const editCreated = e.target.closest('[data-edit-created]');
     try {
+      if (editCreated) { createdModal(); return; }
       if (suspend) {
         await adminApi('admin_change_account_status', { p_account_id: suspend.getAttribute('data-acc-suspend'), p_status: 'suspended' });
         UI.toast('Account suspended.', 'success'); load();

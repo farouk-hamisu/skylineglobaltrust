@@ -28,6 +28,13 @@
     }).join('');
   }
 
+  function toLocalInput(iso) {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
   async function load() {
     const el = document.getElementById('users-table');
     el.innerHTML = '<div class="loading-block"><div class="spinner"></div><span>Loading users...</span></div>';
@@ -62,7 +69,7 @@
           '<td data-label="Currency"><button class="btn btn-outline btn-xs" data-quick-cur="' + u.id + '" title="Click to change preferred currency">' + cur + ' (' + curObj.symbol + ')</button></td>' +
           '<td data-label="Accounts">' + u.account_count + '</td>' +
           '<td data-label="Total balance">' + UI.money(u.total_balance, 'USD') + '</td>' +
-          '<td data-label="Joined">' + UI.formatDate(u.created_at) + '</td>' +
+          '<td data-label="Joined">' + UI.formatDateTime(u.created_at) + '</td>' +
           '<td data-label="Actions"><div class="row-actions">' +
             '<button class="row-action" data-view="' + u.id + '" title="View">' + ICONS.eye + '</button>' +
             '<button class="row-action" data-edit="' + u.id + '" title="Edit">' + ICONS.edit + '</button>' +
@@ -196,6 +203,7 @@
         '<div class="field"><label>Status</label><select class="select" id="u-status"><option value="active"' + (u.status === 'active' ? ' selected' : '') + '>Active</option><option value="pending"' + (u.status === 'pending' ? ' selected' : '') + '>Pending</option><option value="suspended"' + (u.status === 'suspended' ? ' selected' : '') + '>Suspended</option><option value="closed"' + (u.status === 'closed' ? ' selected' : '') + '>Closed</option></select></div>' +
         '<div class="field"><label>KYC status</label><select class="select" id="u-kyc"><option value="pending"' + (u.kyc_status === 'pending' ? ' selected' : '') + '>Pending</option><option value="verified"' + (u.kyc_status === 'verified' ? ' selected' : '') + '>Verified</option><option value="rejected"' + (u.kyc_status === 'rejected' ? ' selected' : '') + '>Rejected</option></select></div>' +
         '<div class="field"><label>Display currency</label><select class="select" id="u-currency">' + currencyOptions(u.display_currency) + '</select><div class="hint">How this customer sees money across the platform. Amounts convert at display time; stored records keep their original currency.</div></div>' +
+        '<div class="field"><label>Account created date &amp; time</label><input type="datetime-local" class="input" id="u-created" value="' + toLocalInput(u.created_at) + '"><div class="hint">Shown in the admin panel, customer dashboard and profile.</div></div>' +
         '<div class="field"><label>Address</label><input type="text" class="input" id="u-address" value="' + UI.escapeHtml(u.address || '') + '"></div>' +
         '<div class="field"><label>City</label><input type="text" class="input" id="u-city" value="' + UI.escapeHtml(u.city || '') + '"></div>' +
         '<div class="field"><label>Country</label><input type="text" class="input" id="u-country" value="' + UI.escapeHtml(u.country || '') + '"></div>' +
@@ -207,7 +215,16 @@
       const err = document.getElementById('u-error');
       err.textContent = '';
       const btn = this;
+      if (btn.disabled) return;
+      const createdInput = document.getElementById('u-created').value;
+      if (!createdInput) { err.textContent = 'Account creation date and time is required.'; return; }
+      const createdWhen = new Date(createdInput);
+      if (isNaN(createdWhen.getTime())) { err.textContent = 'Enter a valid account creation date and time.'; return; }
+      if (createdWhen.getTime() > Date.now() + 5 * 60 * 1000) { err.textContent = 'Account creation date cannot be in the future.'; return; }
+      const oldCreated = new Date(u.created_at);
+      const createdChanged = isNaN(oldCreated.getTime()) || Math.abs(createdWhen.getTime() - oldCreated.getTime()) > 1000;
       btn.disabled = true;
+      btn.textContent = 'Saving...';
       try {
         await adminApi('admin_update_user', {
           p_user_id: u.id,
@@ -224,11 +241,15 @@
         if (curChanged) {
           await adminApi('admin_set_user_currency', { p_user_id: u.id, p_currency: newCur });
         }
-        UI.toast(curChanged ? 'Customer updated — display currency is now ' + newCur + '.' : 'Customer updated.', 'success');
+        if (createdChanged) {
+          await adminApi('admin_set_user_created_at', { p_user_id: u.id, p_created_at: createdWhen.toISOString() });
+        }
+        UI.toast('Customer updated.', 'success');
         modal.close();
         load();
       } catch (e) {
         btn.disabled = false;
+        btn.textContent = 'Save';
         err.textContent = UI.apiErrorMessage(e);
       }
     });

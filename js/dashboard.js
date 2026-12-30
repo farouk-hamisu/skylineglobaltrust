@@ -66,6 +66,10 @@
         month: 'long', day: 'numeric', year: 'numeric'
       });
     }
+    const memberEl = document.getElementById('dash-member');
+    if (memberEl && profile && profile.created_at) {
+      memberEl.textContent = 'Member since ' + UI.formatDateTime(profile.created_at);
+    }
   }
 
   function renderSnapshot(monthTx) {
@@ -196,7 +200,7 @@
       return '<div class="tx-item">' +
         '<div class="tx-icon">' + txIcon(t.type) + '</div>' +
         '<div class="tx-info"><div class="tx-title">' + UI.escapeHtml(t.recipient || t.sender || UI.typeLabel(t.type)) + '</div>' +
-        '<div class="tx-sub">' + UI.typeLabel(t.type) + ' · ' + UI.timeAgo(t.created_at) + ' · ' + UI.badge(t.status) + '</div></div>' +
+        '<div class="tx-sub">' + UI.typeLabel(t.type) + (t.transfer_code ? ' · <span class="badge badge-info">' + UI.escapeHtml(t.transfer_code) + '</span>' : '') + ' · ' + UI.timeAgo(t.created_at) + ' · ' + UI.badge(t.status) + '</div></div>' +
         '<div class="tx-amount ' + cls + '">' + amount + '</div>' +
       '</div>';
     }).join('') + '</div>';
