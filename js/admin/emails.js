@@ -16,6 +16,7 @@
   let selectedCustomer = null;
   let selectedTemplate = null;
   let templates = [];
+  let composerOpen = false;
 
   // ---------- Customer search ----------
   const customerSearch = document.getElementById('customer-search');
@@ -59,12 +60,12 @@
   function selectCustomer(u) {
     selectedCustomer = u;
     customerResults.innerHTML = '';
-    customerSearch.value = u.full_name + ' (' + u.email + ')';
+    customerSearch.value = u.full_name ? (u.full_name + ' (' + u.email + ')') : u.email;
     selectedCustomerEl.style.display = 'block';
     selectedCustomerEl.innerHTML =
       '<div class="template-card active" style="cursor:default;display:flex;align-items:center;gap:10px">' +
         UI.avatar(u) +
-        '<div class="grow"><div style="font-weight:600">' + UI.escapeHtml(u.full_name) + '</div>' +
+        '<div class="grow"><div style="font-weight:600">' + UI.escapeHtml(u.full_name || u.email || 'Customer') + '</div>' +
         '<div class="text-sm text-muted">' + UI.escapeHtml(u.email) + '</div></div>' +
         '<button class="btn btn-ghost btn-xs" id="clear-customer">&times;</button>' +
       '</div>';
@@ -106,6 +107,11 @@
     }
   }
 
+  function openComposer() {
+    composerOpen = true;
+    document.getElementById('composer-card').style.display = 'block';
+  }
+
   async function loadTemplate(id) {
     try {
       const tpl = await adminApi('admin_get_email_template', { p_template_id: id });
@@ -113,7 +119,7 @@
       document.getElementById('email-subject').value = tpl.subject || '';
       document.getElementById('email-heading').value = tpl.heading || '';
       document.getElementById('email-body').value = tpl.body_html || '';
-      document.getElementById('composer-card').style.display = 'block';
+      openComposer();
       updatePreview();
       updateSendState();
     } catch (e) {
@@ -127,7 +133,7 @@
     document.getElementById('email-subject').value = '';
     document.getElementById('email-heading').value = '';
     document.getElementById('email-body').value = '';
-    document.getElementById('composer-card').style.display = 'block';
+    openComposer();
     updatePreview();
     updateSendState();
   });
@@ -170,7 +176,7 @@
     const subject = document.getElementById('email-subject').value.trim();
     const heading = document.getElementById('email-heading').value.trim();
     const body = document.getElementById('email-body').value.trim();
-    const name = selectedCustomer ? selectedCustomer.full_name : '{{name}}';
+    const name = selectedCustomer ? (selectedCustomer.full_name || selectedCustomer.email || 'Valued Customer') : '{{name}}';
 
     if (!subject && !body) {
       document.getElementById('preview-card').style.display = 'none';
@@ -226,6 +232,7 @@
     document.getElementById('email-subject').value = '';
     document.getElementById('email-heading').value = '';
     document.getElementById('email-body').value = '';
+    composerOpen = false;
     document.getElementById('composer-card').style.display = 'none';
     document.getElementById('preview-card').style.display = 'none';
     document.getElementById('send-error').textContent = '';
@@ -338,11 +345,10 @@
 
   function updateSendState() {
     const sendCard = document.getElementById('send-card');
-    const composer = document.getElementById('composer-card');
 
     // The send card stays visible whenever the composer is open, so admins can
     // always see the Send Email button (disabled until the form is valid).
-    if (composer.style.display === 'none') {
+    if (!composerOpen) {
       sendCard.style.display = 'none';
       return;
     }
@@ -365,7 +371,7 @@
       details.textContent = bits.join(' · ');
     } else {
       label.textContent = 'Select a customer to send';
-      details.textContent = '';
+      details.textContent = 'Choose a recipient in section 1 above to enable sending.';
     }
 
     const btn = document.getElementById('btn-send');
@@ -458,7 +464,8 @@
 
   // ---------- Init ----------
   await Promise.all([loadTemplates(), loadHistory()]);
-  // Show search hint
+  // Show search hint and initial send-state
   customerResults.innerHTML = '<div class="text-sm text-muted" style="padding:8px">Type at least 2 characters to search for a customer...</div>';
+  updateSendState();
   PageLoader.hide();
 })();

@@ -135,13 +135,9 @@
       </div>
     </div>
 
-    <div class="card mb-3" id="preview-card" style="display:none">
-      <h3 class="card-title mb-2">4. Preview</h3>
-      <div class="email-preview" id="email-preview"></div>
-    </div>
-
-    <div class="card mb-3" id="send-card" style="display:none">
-      <div class="flex-between">
+    <div class="card mb-3" id="send-card" style="display:none;border-color:var(--primary)">
+      <h3 class="card-title mb-2">4. Send Email</h3>
+      <div class="flex-between" style="flex-wrap:wrap;gap:10px">
         <div>
           <strong id="send-label">Ready to send</strong>
           <div class="text-sm text-muted" id="send-details"></div>
@@ -152,6 +148,11 @@
         </div>
       </div>
       <div class="form-error" id="send-error" role="alert" aria-live="polite" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card mb-3" id="preview-card" style="display:none">
+      <h3 class="card-title mb-2">5. Preview</h3>
+      <div class="email-preview" id="email-preview"></div>
     </div>
 
     <div class="card">
@@ -173,6 +174,6 @@
   <script src="../js/ui.js"></script>
   <script src="../js/supabase.js"></script>
   <script src="../js/admin/auth.js?v=20261201b"></script>
-  <script src="../js/admin/emails.js?v=20261201c"></script>
+  <script src="../js/admin/emails.js?v=20261230a"></script>
 </body>
 </html>
